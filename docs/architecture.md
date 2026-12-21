@@ -37,3 +37,7 @@ Each layer uses only the layers above it in this list. There is one exception: `
 - `npm test`: algebra, grading, all families, curriculum graph, mastery and planning.
 - `npm run test:e2e`: learning flows in Chromium, accessibility rules (axe) and page widths from 320 to 1920 pixels. It needs `npm run build` first.
 - `npm run check`: everything. CI runs the same command.
+
+## Deployment
+
+`./deploy/deploy.sh` builds the current commit and copies it to the server as a new release. It then changes one link, checks the live site, and goes back if the check fails. The working tree must be clean. The nginx site is in `deploy/nginx.conf`.

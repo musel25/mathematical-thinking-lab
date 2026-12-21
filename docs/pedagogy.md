@@ -10,10 +10,12 @@ The learner models and solves an unfamiliar problem without help. A finished les
 
 Every lesson has 13 parts in a fixed order: situation, exploration, picture, symbols, definition, worked example, varied practice, symbols only, a flawed solution, transfer, challenge, generalization, and an assessment without help.
 
-- The learner writes an idea before the platform shows one.
+- The learner writes an idea before the platform shows one. After the comparison, the idea stays visible in a short form.
 - The picture comes before the letter. The letter comes before the rule.
 - The practice changes one feature at a time. For example, “3 more than” becomes “3 times as many”.
-- The worked example shows one step at a time. The next problems remove the support.
+- The worked example starts empty and asks for the first step. Then it shows one step at a time. The next problems remove the support.
+- Each lesson has one or two skills. If a lesson needs more, divide it.
+- The last part gives no hints and no feedback until the learner finishes it.
 
 ## Exercise families
 

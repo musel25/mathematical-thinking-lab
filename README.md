@@ -8,7 +8,9 @@ A web application that teaches adults to think mathematically. The learner start
 
 ## Status
 
-This is a pilot. The complete curriculum is designed (18 modules, 125 micro-skills). Modules 1 to 4 are built, with a diagnostic, 10 lessons, generated exercises, a laboratory, reviews and module assessments. The next step is a test with the learner, not more content. See the [pilot plan](docs/pilot-plan.md).
+This is a pilot. The complete curriculum is designed (18 modules, 125 micro-skills). Modules 1 to 4 are built, with a diagnostic, 12 lessons, generated exercises, a laboratory, reviews and module assessments. The next step is a test with the learner, not more content. See the [pilot plan](docs/pilot-plan.md).
+
+Open it at <https://mathlab.musel.dev>.
 
 ## Run
 

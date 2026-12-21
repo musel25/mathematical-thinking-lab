@@ -18,3 +18,5 @@ The interface uses the language of number rods and bar models. A rod is a quanti
 - Pages: Today, Curriculum, Laboratory, Challenges, Error notebook, Progress, Settings.
 - Feedback starts with its type in words, then gives the reason. No celebration and no score animation.
 - Light theme only. Motion only shows a change of place, and it stops with the reduced-motion setting.
+
+Given quantities are blue in every picture, also in areas and dot arrays. Yellow is only for the unknown unit. Draw areas to scale when the numbers are known.
