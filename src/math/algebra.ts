@@ -93,6 +93,36 @@ const difference = (e: Equation): Poly => toFraction({ t: '-', a: e.left, b: e.r
 /** True when two equations are the same relationship, up to rearranging and non-zero scaling. */
 export const equivalentEquations = (a: Equation, b: Equation) => proportional(difference(a), difference(b))
 
+const literals = (n: Node): Rat[] =>
+  n.t === 'num' ? [n.v] : [...('a' in n ? literals(n.a) : []), ...('b' in n && typeof n.b === 'object' ? literals(n.b) : [])]
+
+/** The factor c with (a) = c · (b) when both equations are proportional, else null. */
+export const scaleBetween = (a: Equation, b: Equation): Rat | null => {
+  const [p, q] = [difference(a), difference(b)]
+  if (!proportional(p, q)) return null
+  const [k, v] = [...q][0]!
+  return Q.div(p.get(k)!, v)
+}
+
+/**
+ * Compares the structure of two linear models. In one unknown, all equations with the same solution
+ * are proportional, so x + 2 = 22 is proportional to x + 3x = 80. The scale exposes the difference:
+ * a restatement of the same relationship keeps it, multiplies it by a whole number, or divides it by
+ * a number that the relationship contains.
+ */
+export const sameModel = (mine: Equation, target: Equation): boolean => {
+  const c = scaleBetween(mine, target)
+  if (!c) return false
+  const abs = c.n < 0n ? Q.neg(c) : c
+  return abs.d === 1n || [...literals(target.left), ...literals(target.right)].some((v) => Q.eq(abs, Q.div(Q.ONE, v.n < 0n ? Q.neg(v) : v)))
+}
+
+/** Constant term of left − right, without its sign. */
+export const constantTerm = (e: Equation): Rat => {
+  const c = difference(e).get('') ?? Q.ZERO
+  return c.n < 0n ? Q.neg(c) : c
+}
+
 export const evaluate = (n: Node, at: Record<string, Rat>): Rat => {
   switch (n.t) {
     case 'num':
