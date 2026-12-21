@@ -1,6 +1,6 @@
 import { PILOT_SKILLS, SKILLS } from '../content/curriculum'
 import { LESSONS } from '../content/lessons'
-import { exercise, fresh, isFixed, TEMPLATES, template } from '../content/registry'
+import { exercise, fresh, isFixed, TEMPLATES } from '../content/registry'
 import type { Competency, Lesson, Template } from '../content/types'
 import { DAY, demonstrated, evidence, review, skillReport, weakest } from './mastery'
 import { type Attempt, seen, type Session, type SessionItem, type State, unaided } from './state'

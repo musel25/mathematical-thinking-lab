@@ -5,9 +5,10 @@ import { module1 } from './exercises/m1'
 import { module2 } from './exercises/m2'
 import { module3 } from './exercises/m3'
 import { module4 } from './exercises/m4'
+import { projects } from './exercises/projects'
 import type { Exercise, Rng, Template } from './types'
 
-export const TEMPLATES: Template[] = [...module1, ...module2, ...module3, ...module4, ...challenges]
+export const TEMPLATES: Template[] = [...module1, ...module2, ...module3, ...module4, ...challenges, ...projects]
 const byId = new Map(TEMPLATES.map((t) => [t.id, t]))
 export const template = (id: string): Template => {
   const t = byId.get(id)
