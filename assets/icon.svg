@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#9333ea"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">MA</text>
+  <rect width="64" height="64" rx="12" fill="#12302b"/>
+  <rect x="10" y="14" width="44" height="10" rx="2" fill="#4fa3d9"/>
+  <rect x="10" y="27" width="21" height="10" rx="2" fill="#f2c230"/>
+  <rect x="33" y="27" width="21" height="10" rx="2" fill="#f2c230"/>
+  <rect x="10" y="40" width="21" height="10" rx="2" fill="#f2c230"/>
+  <rect x="33" y="40" width="10" height="10" rx="2" fill="#e8613c"/>
 </svg>
