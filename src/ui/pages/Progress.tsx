@@ -1,7 +1,7 @@
 import { type ReactNode, useRef, useState } from 'react'
 import { MODULES, PILOT, PILOT_SKILLS, SKILLS } from '../../content/curriculum'
 import { COMPETENCIES, ERRORS } from '../../content/types'
-import { competencyReport, errorPatterns, MIN_EVIDENCE, skillReport, weakest } from '../../engine/mastery'
+import { competencyReport, errorPatterns, MIN_EVIDENCE, moduleCriteria, skillReport, weakest } from '../../engine/mastery'
 import { DEFAULT_SETTINGS, type Settings, unaided } from '../../engine/state'
 import { getState, importState, resetState, update, useStore } from '../store'
 import { Criteria } from './Exams'
@@ -26,13 +26,13 @@ export const ProgressPage = () => {
       <h1>Progress</h1>
       <p className="lead">{weak ? <>Your sessions now give more weight to <b>{COMPETENCIES[weak].toLowerCase()}</b>.</> : 'The question behind this page is: can you solve new problems on your own?'}</p>
       <h2>Ten competencies</h2>
-      <p>Share of new problems that you solved at the first attempt and without hints. The last 12 problems of each competency count.</p>
+      <p>Share of new problems that you solved at the first attempt and without hints. The last 12 problems of each competency count. An empty bar means that there is not enough evidence yet.</p>
       <ul className="meters">
-        {report.map((c) => <li key={c.id}><span>{COMPETENCIES[c.id]}</span><span className="meter" aria-hidden="true">{c.rate !== null && <i style={{ width: `${100 * c.rate}%` }} />}</span><span className="value">{c.rate === null ? `${c.items} of ${MIN_EVIDENCE} needed` : `${Math.round(100 * c.rate)}%`}</span></li>)}
+        {report.map((c) => <li key={c.id}><span>{COMPETENCIES[c.id]}</span><span className="meter" aria-hidden="true">{c.rate !== null && <i style={{ width: `${100 * c.rate}%` }} />}</span><span className="value">{c.rate === null ? `Too early: ${c.items} of ${MIN_EVIDENCE} problems` : `${c.good} of ${c.items}`}</span></li>)}
       </ul>
       <h2>Over time</h2>
       <div className="scroll" tabIndex={0} role="group" aria-label="Long-term measures"><table className="grid wide"><tbody>
-        {row('Independent success', pct(late.filter(unaided).length, late.length), early.length >= 10 ? `Last ${late.length} open problems. Before that: ${pct(early.filter(unaided).length, early.length)}.` : 'Problems without a suggested method')}
+        {row('Independent success', pct(late.filter(unaided).length, late.length), early.length >= 10 ? `${late.filter(unaided).length} of the last ${late.length} problems in reviews, mixed practice, challenges and assessments. Before that: ${pct(early.filter(unaided).length, early.length)}.` : `${late.filter(unaided).length} of ${late.length} problems in reviews, mixed practice, challenges and assessments`)}
         {row('Use of hints', recent.length ? (recent.reduce((n, a) => n + a.hints, 0) / recent.length).toFixed(1) : 'No data yet', 'Hints for each problem, last 30 problems')}
         {row('Delayed retention', pct(reviews.filter(unaided).length, reviews.length), `${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}`)}
         {row('Transfer', pct(transfer.filter(unaided).length, transfer.length), `${transfer.length} ${transfer.length === 1 ? 'problem' : 'problems'} in a new context`)}
@@ -41,7 +41,8 @@ export const ProgressPage = () => {
       <h2>Recurring errors in the last 30 days</h2>
       {patterns.length ? <ul className="patterns">{patterns.slice(0, 5).map((p) => <li key={p.error}><b>{ERRORS[p.error]}</b>, {p.count} {p.count === 1 ? 'time' : 'times'} <span className="meta">{p.skills.map((k) => SKILLS[k]!.name.toLowerCase()).join('; ')}</span></li>)}</ul> : <p>No errors are recorded in this period.</p>}
       <h2>Mastery of each module</h2>
-      {MODULES.filter((m) => PILOT.includes(m.n)).map((m) => <details key={m.n} className="module"><summary><span className="module-n">{m.n}</span><span className="module-title">{m.title}</span></summary><div className="module-body"><Criteria module={m.n} /><div className="actions"><a className="button" href={`#/assessment/${m.n}`}>Module assessment</a></div></div></details>)}
+      <p>A module needs all six criteria.</p>
+      {MODULES.filter((m) => PILOT.includes(m.n)).map((m) => <details key={m.n} className="module"><summary><span className="module-n">{m.n}</span><span className="module-title">{m.title}</span><span className="meta">{moduleCriteria(s, m.n, now).filter((c) => c.met).length} of 6 met</span></summary><div className="module-body"><Criteria module={m.n} /><div className="actions"><a className="button" href={`#/assessment/${m.n}`}>Module assessment</a></div></div></details>)}
       {s.reflections.length > 0 && <><h2>Your reflections</h2>{s.reflections.slice(-5).reverse().map((r) => <blockquote key={r.at}>{r.text}<footer className="meta">{new Date(r.at).toLocaleDateString()}</footer></blockquote>)}</>}
     </div>
   )

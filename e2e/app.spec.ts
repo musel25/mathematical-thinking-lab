@@ -31,7 +31,7 @@ test('a wrong model gets specific feedback, and the right model is accepted', as
   await axe(page)
   await page.goto('/#/errors')
   await expect(page.locator('.entry')).toHaveCount(1)
-  await expect(page.locator('.entry')).toContainText('Identifying quantities')
+  await expect(page.locator('.entry')).toContainText('You wrote')
   await axe(page)
 })
 
@@ -65,9 +65,10 @@ test('a reload does not remove errors and hints', async ({ page }) => {
   await button(page, 'Check').click()
   await expect(page.locator('.feedback.correct')).toBeVisible()
   await page.goto('/#/errors')
-  await expect(page.locator('.entry')).toHaveCount(2)
+  await expect(page.locator('.entry')).toHaveCount(1)
+  await expect(page.locator('.wrote')).toContainText('1, then 2')
   await page.goto('/#/practice/pw')
-  await expect(page.getByText('0% without help')).toBeVisible()
+  await expect(page.getByText('0 of your last 1 new problem')).toBeVisible()
 })
 
 test('the diagnostic finds a starting point and survives a reload', async ({ page }) => {
@@ -100,7 +101,9 @@ test('a daily session leads through a lesson into practice', async ({ page }) =>
   await expect(page.locator('.compare')).toContainText('who')
   await button(page, 'Continue').click()
   await page.reload()
-  await expect(page.locator('.ask textarea').first()).toHaveValue(/25/)
+  await page.getByRole('heading', { name: 'Explore first' }).click()
+  await page.getByRole('heading', { name: 'Explore first' }).click()
+  await expect(page.locator('.idea').first()).toContainText('Note 1 gives 25')
   await expect(page.getByRole('heading', { name: 'Picture it' })).toBeVisible()
   await page.goto('/#/')
   await button(page, 'Start the session').click()
@@ -111,6 +114,7 @@ test('a daily session leads through a lesson into practice', async ({ page }) =>
   await button(page, 'Continue').click()
   await button(page, 'Continue').click()
   await button(page, 'Continue').click()
+  await button(page, 'Show the first step').click()
   for (let i = 0; i < 3; i++) await button(page, 'Show the next step').click()
   await button(page, 'Continue').click()
   await solve(page, await identify(page, 'pw.missing'))
@@ -129,12 +133,9 @@ test('an explanation is assessed by the learner with criteria', async ({ page })
   await page.goto('/#/challenges/gen.odd')
   const e = await identify(page, 'gen.odd')
   await expect(page.getByText('Generalize with letters')).toHaveCount(0)
-  // The example contains the answer to the first part, so it waits.
-  await page.locator('.part textarea').fill('I drew some squares and each border has the next odd number of tiles.')
-  await button(page, 'Check').click()
-  await expect(page.getByText('An example becomes available')).toBeVisible()
-  await expect(page.getByText('Compare with an example')).toHaveCount(0)
-  await page.reload()
+  // The explanation can name the answer to the first part, so it waits.
+  await expect(page.getByText('One more question appears')).toBeVisible()
+  await expect(page.locator('.part textarea')).toHaveCount(0)
   await solve(page, e)
   await button(page, 'Check').click()
   await expect(page.locator('.self-review')).toBeVisible()
@@ -148,12 +149,12 @@ test('an explanation is assessed by the learner with criteria', async ({ page })
 test('a module assessment works to the end', async ({ page }) => {
   await page.goto('/#/assessment/2')
   await button(page, 'Start the assessment').click()
-  for (let i = 1; i <= 7; i++) {
-    await expect(page.getByText(`Problem ${i} of 7`)).toBeVisible()
+  for (let i = 1; i <= 8; i++) {
+    await expect(page.getByText(`Problem ${i} of 8`)).toBeVisible()
     await button(page, 'I do not know this yet').click()
     await button(page, /Next problem|See the result/).click()
   }
-  await expect(page.getByText(/You solved 0 of 7/)).toBeVisible()
+  await expect(page.getByText(/You solved 0 of 8/)).toBeVisible()
   await axe(page)
 })
 
@@ -174,7 +175,7 @@ test('progress can be saved, deleted and restored', async ({ page }) => {
   await page.setInputFiles('input[type=file]', file)
   await expect(page.getByText('is restored')).toBeVisible()
   await page.goto('/#/progress')
-  await expect(page.getByText('1 of 4 needed').first()).toBeVisible()
+  await expect(page.getByText('1 of 4 problems').first()).toBeVisible()
 })
 
 test('the balance shows that a change on one side breaks the equality', async ({ page }) => {

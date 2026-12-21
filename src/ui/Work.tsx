@@ -238,6 +238,8 @@ const Problem = ({ e, mode, exam, heading: Heading, footer }: { e: Exercise; mod
   }
 
   const from = provenance(e)
+  /** An explanation often names the result of the earlier parts, so its question waits. */
+  const waits = (i: number) => !exam && !finished && e.parts[i]!.kind === 'explain' && e.parts.some((q, k) => k < i && q.kind !== 'explain' && !closed[k])
   const reviewing = verdicts.some((v, i) => v?.status === 'review' && !closed[i])
   const toCheck = e.parts.some((_, i) => !closed[i] && verdicts[i]?.status !== 'review')
 
@@ -257,7 +259,7 @@ const Problem = ({ e, mode, exam, heading: Heading, footer }: { e: Exercise; mod
       )}
 
       <form onSubmit={(ev) => { ev.preventDefault(); check() }}>
-        {e.parts.map((p, i) => (
+        {e.parts.map((p, i) => waits(i) ? <p key={i} className="meta part">One more question appears when you complete the {i === 1 ? 'part' : 'parts'} above.</p> : (
           <div className={`part${closed[i] && !exam ? ' closed' : ''}`} key={i}>
             <PartInput part={p} value={answers[i]!} disabled={closed[i]! || finished || verdicts[i]?.status === 'review'} describedBy={`${uid}-${i}`}
               onChange={(a) => { setAnswers(answers.map((x, k) => (k === i ? a : x))); setNotice('') }} />

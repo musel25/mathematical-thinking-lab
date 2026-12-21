@@ -4,6 +4,7 @@ import { DAY } from '../../engine/mastery'
 import { buildSession, dueSkills, nextLesson, openSkills } from '../../engine/plan'
 import type { Session, SessionItem } from '../../engine/state'
 import { go, update, useStore } from '../store'
+import { BatBall } from '../Visual'
 import { Work } from '../Work'
 
 const PHASES = [
@@ -52,10 +53,7 @@ const Problem = () => {
           <button aria-pressed={mode === 'more'} onClick={() => setMode('more')}>$100 more than</button>
           <button aria-pressed={mode === 'times'} onClick={() => setMode('times')}>100 times as much as</button>
         </span>{' '}a ball. Together they cost $110.</p>
-      <div className="opening-bars" role="img" aria-label={mode === 'more' ? 'Ball: one unit. Bat: one equal unit and an extra piece of 100.' : 'Ball: one very small unit. Bat: one hundred equal units.'}>
-        <span>ball</span><div><i className="rod unit" style={{ width: mode === 'more' ? '4.55%' : '0.99%' }} /></div>
-        <span>bat</span><div>{mode === 'more' ? <><i className="rod unit" style={{ width: '4.55%' }} /><i className="rod extra" style={{ width: '90.9%' }}><span>100</span></i></> : <i className="rod unit many" style={{ width: '99%' }} />}</div>
-      </div>
+      <BatBall mode={mode} />
       <p>{mode === 'more' ? 'Two equal units and an extra piece.' : 'One hundred and one equal units.'} One phrase changes the whole structure. How much does the ball cost in each case?</p>
     </section>
   )
@@ -67,7 +65,7 @@ const Track = ({ session, minutes }: { session: Session | null; minutes: number 
     <ol className="track">
       {PHASES.map(([p, name, m, text]) => {
         const state = !session ? 'todo' : phaseDone(session, p) ? 'done' : p === current ? 'now' : 'todo'
-        return <li key={p} className={state} style={{ flexGrow: m }} aria-current={state === 'now' ? 'step' : undefined}><b>{name}</b><span>{state === 'done' ? 'done' : `${Math.round((m * minutes) / 60)} min`}</span>{!session && <small>{text}</small>}</li>
+        return <li key={p} className={state} aria-current={state === 'now' ? 'step' : undefined}><b>{name}</b><span>{state === 'done' ? 'done' : `${Math.round((m * minutes) / 60)} min`}</span>{!session && <small>{text}</small>}</li>
       })}
     </ol>
   )
@@ -83,7 +81,7 @@ const Plan = () => {
   return (
     <div className="page">
       <h1>Today</h1>
-      <p className="lead">{away > 7 ? `You were away for ${away} days. The session starts with ideas that you may have forgotten.` : next ? <>Your next lesson asks: <b>{next.question}</b></> : 'You have completed the lessons that exist now. The sessions keep your skills active.'}</p>
+      <p className="lead">{away > 7 ? `You were away for ${away} days. The session starts with ideas that you may have forgotten.` : next ? <>Next lesson: <b>{next.title}</b>. {next.question}</> : 'You have completed the lessons that exist now. The sessions keep your skills active.'}</p>
       <Track session={null} minutes={s.settings.minutes} />
       <p>{due ? `${due} ${due === 1 ? 'skill is' : 'skills are'} ready for review.` : 'No skill needs a review today.'}</p>
       <div className="actions">
@@ -112,6 +110,7 @@ const Running = ({ session, phase }: { session: Session; phase: Phase }) => {
   return (
     <div className="page">
       <h1>{name}</h1>
+      <p className="step-now meta">Step {PHASES.findIndex(([p]) => p === phase) + 1} of {PHASES.length} in today’s session</p>
       <Track session={session} minutes={s.settings.minutes} />
       <p className="lead">{text}{item && items.length > 1 ? ` Problem ${at + 1} of ${items.length}.` : ''}</p>
       {phase === 'lesson' && next && (

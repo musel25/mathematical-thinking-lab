@@ -55,6 +55,7 @@ const Modules = () => {
 }
 
 const ModuleBody = ({ m, status, mastered }: { m: Module; status: (id: string) => Status; mastered: boolean }) => {
+  const s = useStore()
   const built = PILOT.includes(m.n)
   return (
     <div className="module-body">
@@ -71,7 +72,7 @@ const ModuleBody = ({ m, status, mastered }: { m: Module; status: (id: string) =
         ))}
       </ul>
       <p><b>Modeling theme:</b> {m.modelling}.{!built && ' This module opens after the pilot is evaluated.'}</p>
-      {built && <div className="actions">{LESSONS.filter((l) => l.module === m.n).map((l) => <a key={l.id} className="button" href={`#/lesson/${l.id}`}>Lesson: {l.title}</a>)}<a className="button" href={`#/assessment/${m.n}`}>Module assessment</a></div>}
+      {built && <div className="actions">{LESSONS.filter((l) => l.module === m.n).map((l) => <a key={l.id} className="button" href={`#/lesson/${l.id}`}>Lesson: {l.title}{s.lessons[l.id]?.done ? ' (done)' : s.lessons[l.id]?.block ? ` (part ${s.lessons[l.id]!.block + 1} of ${l.blocks.length})` : ''}</a>)}<a className="button" href={`#/assessment/${m.n}`}>Module assessment</a></div>}
     </div>
   )
 }

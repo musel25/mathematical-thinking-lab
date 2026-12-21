@@ -135,13 +135,15 @@ export interface CompetencyReport {
   id: Competency
   rate: number | null
   items: number
+  good: number
 }
 export const MIN_EVIDENCE = 4
 export const competencyReport = (s: State): CompetencyReport[] => {
   const all = firstSights(s.attempts)
   return (Object.keys(COMPETENCIES) as Competency[]).map((id) => {
     const own = (id === 'retention' ? all.filter((a) => a.mode === 'review') : id === 'independent' ? all.filter((a) => a.mode !== 'lesson' && a.competencies.includes(id)) : all.filter((a) => a.competencies.includes(id))).slice(-12)
-    return { id, items: own.length, rate: own.length >= MIN_EVIDENCE ? own.filter((a) => shows(a, id)).length / own.length : null }
+    const good = own.filter((a) => shows(a, id)).length
+    return { id, items: own.length, good, rate: own.length >= MIN_EVIDENCE ? good / own.length : null }
   })
 }
 export const weakest = (s: State): Competency | null => {

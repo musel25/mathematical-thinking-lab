@@ -11,6 +11,8 @@ export const identify = async (page: Page, family: string): Promise<Exercise> =>
 
 export const solve = async (page: Page, e: Exercise) => {
   for (const [i, p] of e.parts.entries()) {
+    // An explanation appears after the other parts are checked.
+    if (p.kind === 'explain' && i > 0) await page.getByRole('button', { name: 'Check' }).click()
     const box = page.locator('.exercise .part').nth(i)
     const a = idealAnswer(p)
     if (a.choice !== undefined) await box.getByRole('radio').nth(a.choice).check()

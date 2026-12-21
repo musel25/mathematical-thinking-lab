@@ -46,14 +46,14 @@ export const DiagnosticPage = () => {
   )
 }
 
-const Corrections = ({ attempts }: { attempts: Attempt[] }) => (
+export const Corrections = ({ attempts }: { attempts: Attempt[] }) => (
   <div className="results">
     {attempts.map((a) => {
       const e = exercise(a.exercise)
       const good = unaided(a)
       return (
         <details key={a.exercise}>
-          <summary><span className={`mark ${good ? 'yes' : 'no'}`}>{good ? 'Solved' : 'Open'}</span> {e.context} <span className="meta">{SKILLS[e.skill]!.name}</span></summary>
+          <summary><span className={`mark ${good ? 'yes' : 'no'}`}>{good ? 'Solved' : 'Not solved'}</span> {e.context} <span className="meta">{SKILLS[e.skill]!.name}</span></summary>
           <Rich>{e.prompt}</Rich>
           {a.parts.flatMap((p) => p.errors).map((x, i) => <p key={i} className="correction"><b>You wrote: {x.given || 'nothing'}</b><br /><Inline>{x.say}</Inline></p>)}
           <ol className="solution">{e.solution.map((x, i) => <li key={i}><Inline>{x}</Inline></li>)}</ol>
@@ -89,7 +89,7 @@ export const PracticePage = ({ skill }: { skill: string }) => {
   return (
     <div className="page">
       <h1>{SKILLS[skill]!.name}</h1>
-      <p className="lead">{moduleOf(skill).title}. {STATUS[r.status]}{r.accuracy !== null && `: ${Math.round(r.accuracy * 100)}% without help in your last ${r.items} new ${r.items === 1 ? 'problem' : 'problems'}`}.</p>
+      <p className="lead">{moduleOf(skill).title}. {STATUS[r.status]}{r.accuracy !== null && `: ${Math.round(r.accuracy * r.items)} of your last ${r.items} new ${r.items === 1 ? 'problem' : 'problems'} solved without help`}.</p>
       <Work key={id} id={id} mode="practice" onDone={() => setId(pick())} doneLabel="Next problem" />
     </div>
   )
@@ -124,5 +124,5 @@ export const AssessmentPage = ({ module }: { module: number }) => {
 
 export const Criteria = ({ module }: { module: number }) => {
   const s = useStore()
-  return <ul className="criteria">{moduleCriteria(s, module, Date.now()).map((c) => <li key={c.label}><span className={`mark ${c.met ? 'yes' : 'no'}`}>{c.met ? 'Met' : 'Open'}</span><span>{c.label}</span><span className="meta">{c.detail}</span></li>)}</ul>
+  return <ul className="criteria">{moduleCriteria(s, module, Date.now()).map((c) => <li key={c.label}><span className={`mark ${c.met ? 'yes' : 'no'}`}>{c.met ? 'Met' : 'Not met'}</span><span>{c.label}</span><span className="meta">{c.detail}</span></li>)}</ul>
 }

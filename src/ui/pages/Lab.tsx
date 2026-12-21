@@ -11,7 +11,7 @@ export const LabPage = ({ tool }: { tool: string }) => {
     <div className="page wide">
       <h1>Laboratory</h1>
       <p className="lead">Change one thing. Predict what happens. Then look.</p>
-      <nav className="tabs" aria-label="Tools">{TOOLS.map(([t, label]) => <a key={t} href={`#/lab/${t}`} aria-current={t === id ? 'page' : undefined}>{label}</a>)}</nav>
+      <nav className="tabs" aria-label="Tools">{TOOLS.map(([t, label]) => <a key={t} href={`#/lab/${t}`} aria-current={t === id ? 'page' : undefined} ref={(a) => { if (t === id && a?.parentElement) a.parentElement.scrollLeft = a.offsetLeft - 24 }}>{label}</a>)}</nav>
       <Tool />
     </div>
   )
@@ -58,6 +58,7 @@ function BalanceLab() {
         <button disabled={!shared} onClick={() => shared && act({ a: s.a / shared, b: s.b / shared, c: s.c / shared, d: s.d / shared }, `Keep one of ${shared} equal parts on both sides`)}>{shared ? `Divide both sides by ${shared}` : 'Divide both sides'}</button>
         <button disabled={!s.b} onClick={() => act({ ...s, b: s.b - 1 }, 'Remove 1 on the left only')}>Remove 1 on the left only</button>
         <button disabled={!s.d} onClick={() => act({ ...s, d: s.d - 1 }, 'Remove 1 on the right only')}>Remove 1 on the right only</button>
+        {!shared && <small>You can divide when every amount on both sides has a common factor.</small>}
         <button className="quiet" onClick={() => { setS(start); setLog([]) }}>Start again</button>
       </div>}>
       <Balance left={items(s.a, s.b)} right={items(s.c, s.d)} tilt={Math.sign(diff)} />
@@ -86,33 +87,36 @@ function AreaLab() {
   const [a, setA] = useState(3), [b, setB] = useState(7), [c, setC] = useState(4)
   return (
     <Tool question="Can you change b and c, so that the total area stays the same? What must be true about b + c?"
-      controls={<><Slider label="Height a" value={a} min={1} max={12} on={setA} /><Slider label="Length b" value={b} min={1} max={20} on={setB} /><Slider label="Length c" value={c} min={1} max={20} on={setC} /></>}>
-      <Visual v={{ kind: 'area', side: String(a), widths: [{ label: String(b), w: b, product: String(a * b) }, { label: String(c), w: c, product: String(a * c) }] }} />
+      controls={<><Slider label="Height a" value={a} min={1} max={10} on={setA} /><Slider label="Length b" value={b} min={1} max={10} on={setB} /><Slider label="Length c" value={c} min={1} max={10} on={setC} /></>}>
+      <div style={{ width: `calc(2rem + (100% - 2rem) * ${(b + c) / 20})` }}><Visual v={{ kind: 'area', ratio: (b + c) / a, side: String(a), widths: [{ label: String(b), w: b, product: String(a * b) }, { label: String(c), w: c, product: String(a * c) }] }} /></div>
       <div className="formula"><Tex>{`${a}(${b} + ${c}) = ${a} \\cdot ${b} + ${a} \\cdot ${c}`}</Tex></div>
       <div className="formula"><Tex>{`${a} \\cdot ${b + c} = ${a * b} + ${a * c} = ${a * (b + c)}`}</Tex></div>
     </Tool>
   )
 }
 
+const STEPS = Array.from({ length: 11 }, (_, i) => i)
 function GraphLab() {
   const [m, setM] = useState(6), [b, setB] = useState(4), [n, setN] = useState(3), [c, setC] = useState(22)
   const X = 10, Y = 80
   const px = (x: number) => 44 + (x / X) * 440, py = (y: number) => 250 - (y / Y) * 230
   const meet = m === n ? null : (c - b) / (m - n)
+  const same = m === n && b === c
   const visible = meet !== null && meet >= 0 && meet <= X && m * meet + b <= Y
   const path = (k: number, s: number) => { const x = k > 0 ? Math.min(X, (Y - s) / k) : X; return `M${px(0)} ${py(s)} L${px(x)} ${py(k * x + s)}` }
   return (
     <Tool question="Make the two lines never meet. What must be equal? Then let them meet exactly at x = 5."
       controls={<><Slider label="A: start" value={b} min={0} max={40} on={setB} /><Slider label="A: change per step" value={m} min={0} max={12} on={setM} /><Slider label="B: start" value={c} min={0} max={40} on={setC} /><Slider label="B: change per step" value={n} min={0} max={12} on={setN} /></>}>
-      <svg viewBox="0 0 500 290" className="graph" role="img" aria-label={`Graph of A = ${m}x + ${b} and B = ${n}x + ${c}. ${visible ? `They meet at x = ${fmt(meet)}.` : 'They do not meet in this window.'}`}>
+      <svg viewBox="0 -18 500 326" className="graph" role="img" aria-label={`Graph of A = ${m}x + ${b} and B = ${n}x + ${c}. ${visible ? `They meet at x = ${fmt(meet)}.` : same ? 'The lines coincide. They have the same value at every x.' : 'They do not meet in this window.'}`}>
         {[0, 20, 40, 60, 80].map((y) => <g key={y}><line x1={px(0)} x2={px(X)} y1={py(y)} y2={py(y)} className="gridline" /><text x="36" y={py(y) + 5} textAnchor="end">{y}</text></g>)}
         {[0, 2, 4, 6, 8, 10].map((x) => <text key={x} x={px(x)} y="274" textAnchor="middle">{x}</text>)}
+        <text x={px(X / 2)} y="300" textAnchor="middle">x (number of steps)</text><text x="8" y="-2">value</text>
         <path d={path(m, b)} className="series a" /><path d={path(n, c)} className="series b" />
         {visible && <circle cx={px(meet)} cy={py(m * meet + b)} r="6" className="meet" />}
       </svg>
       <ul className="legend"><li><i className="swatch a" />A <Tex>{`= ${m}x + ${b}`}</Tex></li><li><i className="swatch b" />B <Tex>{`= ${n}x + ${c}`}</Tex></li></ul>
-      <Visual v={{ kind: 'table', head: ['x', '0', '1', '2', '3', '4', '5'], rows: [['A', ...[0, 1, 2, 3, 4, 5].map((x) => String(m * x + b))], ['B', ...[0, 1, 2, 3, 4, 5].map((x) => String(n * x + c))]] }} />
-      <p>{meet === null ? (b === c ? 'Both rules are identical.' : 'The gap never changes, so A and B are never equal.') : meet < 0 ? 'A and B were equal only before the start.' : `A and B are equal at x ${Number.isInteger(meet) ? '=' : '≈'} ${fmt(meet)}.`}</p>
+      <Visual v={{ kind: 'table', head: ['x', ...STEPS.map(String)], rows: [['A', ...STEPS.map((x) => String(m * x + b))], ['B', ...STEPS.map((x) => String(n * x + c))]] }} />
+      <p>{meet === null ? (same ? 'The lines coincide. They have the same value at every x.' : 'The gap never changes, so A and B are never equal.') : meet < 0 ? 'A and B were equal only before the start.' : `A and B are equal at x ${Number.isInteger(meet) ? '=' : '≈'} ${fmt(meet)}.`}</p>
     </Tool>
   )
 }
