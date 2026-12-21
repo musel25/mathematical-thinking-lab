@@ -6,21 +6,23 @@ const c1 = (n: number) => (n === 1 ? '' : String(n))
 
 export const module4: Template[] = [
   family('var.define', 3, ['translation', 'formulation'], (r) => {
+    const k = r.int(3, 9), n = r.int(6, 14), T = (k + 1) * n
     const w = r.pick([
-      { ctx: 'Patients and nurses', p: 'A clinic has 6 patients for each nurse. There are 84 people in total.', good: 'the number of nurses in the clinic', bad1: 'the nurses', bad2: 'the number of patients for each nurse' },
-      { ctx: 'Coffee and tea', p: 'A cafeteria sells 6 coffees for each tea. It sold 84 drinks today.', good: 'the number of teas sold today', bad1: 'tea', bad2: 'the number of coffees for each tea' },
+      { ctx: 'Patients and nurses', p: `A clinic has ${k} patients for each nurse. There are ${T} people in total.`, good: 'the number of nurses in the clinic', bad1: 'the nurses', bad2: 'the number of patients for each nurse' },
+      { ctx: 'Coffee and tea', p: `A cafeteria sells ${k} coffees for each tea. It sold ${T} drinks today.`, good: 'the number of teas sold today', bad1: 'tea', bad2: 'the number of coffees for each tea' },
+      { ctx: 'Books and journals', p: `A library has ${k} books for each journal. It has ${T} items in total.`, good: 'the number of journals in the library', bad1: 'the journals', bad2: 'the number of books for each journal' },
     ])
     return {
-      context: w.ctx, params: {}, domain: WHOLE, prompt: `${w.p} You want to write an equation.`,
+      context: w.ctx, params: { k, n, T }, domain: WHOLE, prompt: `${w.p} You want to write an equation.`,
       parts: [
         { kind: 'choice', label: 'Which definition of `x` is useful?', options: [
           { text: `\`x\` is ${w.bad1}.`, error: 'variables', say: 'This names people or things. A variable stands for a number. Say “the number of…”.' },
-          { text: `\`x\` is ${w.bad2}.`, error: 'quantities', say: 'This is a number, but you already know it: 6. A variable is useful for a quantity that you do not know.' },
+          { text: `\`x\` is ${w.bad2}.`, error: 'quantities', say: `This is a number, but you already know it: ${k}. A variable is useful for a quantity that you do not know.` },
           { text: `\`x\` is ${w.good}.`, correct: true, say: 'Correct. It is a number, it is unknown, and you can describe the other quantity with it.' }] },
-        expr('With this definition, write an expression for the larger group.', '6x', { mistakes: [{ when: 'x/6', error: 'relationships', say: 'This makes the larger group smaller. For each one in the small group there are 6 in the large group.' }, { when: 'x+6', error: 'relationships', say: 'This says “6 more”. The text gives 6 for each one.' }] })],
-      hints: ['Which quantities does the situation contain? Which of them are unknown?', 'A good variable is a number, it is unknown, and it helps to describe the rest.', 'Draw one unit for the small group and 6 units for the large group.', 'Choose the size of the small group as `x`.', 'The large group has 6 for each one of `x`.'],
-      hintVisual: bars([['small group', unit('x')], ['large group', ...units(6)]], '84'),
-      solution: [`Let \`x\` be ${w.good}. The larger group is \`6x\`.`, 'Then `x + 6x = 84`, so `x = 12`.', 'A letter is not an abbreviation of a word. It is a number with a definition.'],
+        expr('With this definition, write an expression for the larger group.', `${k}x`, { mistakes: [{ when: `x/${k}`, error: 'relationships', say: `This makes the larger group smaller. For each one in the small group there are ${k} in the large group.` }, { when: `x+${k}`, error: 'relationships', say: `This says “${k} more”. The text gives ${k} for each one.` }] })],
+      hints: ['Which quantities does the situation contain? Which of them are unknown?', 'A good variable is a number, it is unknown, and it helps to describe the rest.', `Draw one unit for the small group and ${k} units for the large group.`, 'Choose the size of the small group as `x`.', `The large group has ${k} for each one of \`x\`.`],
+      hintVisual: bars([['small group', unit('x')], ['large group', ...units(k)]], String(T)),
+      solution: [`Let \`x\` be ${w.good}. The larger group is \`${k}x\`.`, `Then \`x + ${k}x = ${T}\`, so \`x = ${n}\`.`, 'A letter is not an abbreviation of a word. It is a number with a definition.'],
     }
   }, { follow: 'tot.model' }),
 
@@ -47,7 +49,7 @@ export const module4: Template[] = [
         expr(`${times(a)[0]!.toUpperCase()}${times(a).slice(1)} the sum of the number and ${b}`, `${a}(x+${b})`, { mistakes: [{ when: `${a}x+${b}`, error: 'relationships', say: 'The sum is one block, and you take several times the whole block. Use parentheses.' }] }),
         expr(`Half of the number, increased by ${b}`, `x/2+${b}`, { mistakes: [{ when: `(x+${b})/2`, error: 'relationships', say: 'This increases first and divides second. The comma in the phrase tells you that the half comes first.' }] }),
         expr(`The difference between ${b} and the number (${b} is first)`, `${b}-x`, { mistakes: [{ when: `x-${b}`, error: 'relationships', say: 'The order matters in a difference. The text says which one is first.' }] })],
-      hints: ['Suppose that the number is 10. What is the value of each phrase?', 'Find the last operation in each phrase. It connects two blocks.', 'Put a box around each block that is one amount.', `First phrase: the amount is \`${a}x\`. Then make it ${b} less.`, `\`${a}x - ${b}\``],
+      hints: ['Suppose that the number is 10. What is the value of each phrase?', 'Find the last operation in each phrase. It connects two blocks.', 'Put a box around each block that is one amount.', `First phrase: the amount is \`${a}x\`. Then make it ${b} less.`, `When the number is 10, the first phrase gives ${10 * a - b}. Test each of your expressions with 10.`],
       solution: [`\`${a}x - ${b}\``, `\`${a}(x + ${b})\``, `\`\\frac{x}{2} + ${b}\``, `\`${b} - x\``, 'Verify a translation with a number: calculate the phrase in words, then the expression.'],
     }
   }),
@@ -159,7 +161,7 @@ export const module4: Template[] = [
           { when: `${a}x=${T}`, error: 'quantities', say: `The first amount of ${f} is missing.` },
           { when: `${a}+x+${f}=${T}`, error: 'relationships', say: `${w.nb} repeats for each one of \`x\`. A repeated amount is a multiplication.` }]),
         num(`Number of ${w.u}`, n, { unit: w.u, mistakes: [{ when: `${T}/${a}`, error: 'relationships', say: `You divided the whole amount. The ${f} does not belong to the repeated part. Remove it first.` }], check: { expr: `${a}*x+${f}`, equals: String(T), say: `With {v} ${w.u}, the total is {r}. The text says ${T}.` } })],
-      hints: ['Which amount appears once? Which amount repeats?', `Total equals the single amount plus the repeated amount.`, `Draw a piece of ${f}, and then equal pieces of ${a}.`, `After \`x\` ${w.u}, the repeated part is \`${a}x\`.`, `\`${a}x + ${f} = ${T}\`. Remove ${f} from both sides.`],
+      hints: ['Which amount appears once? Which amount repeats?', `Total equals the single amount plus the repeated amount.`, `Draw a piece of ${f}, and then equal pieces of ${a}.`, `After \`x\` ${w.u}, the repeated part is \`${a}x\`.`, `The repeated part plus ${f} is ${T}. To solve, remove ${f} from both sides first.`],
       hintVisual: bars([['total', extra(2, String(f)), known(1, String(a)), known(1, String(a)), known(1, '…'), known(1, String(a))]], String(T)),
       solution: [`Let \`x\` be ${w.d}. Then \`${a}x + ${f} = ${T}\`.`, `\`${a}x = ${T - f}\`, so \`x = ${n}\`.`, `Look back: \`${a} \\cdot ${n} + ${f} = ${T}\`.`],
     }
@@ -173,7 +175,7 @@ export const module4: Template[] = [
         expr('Cost of A after `x` months', `${a}x+${b}`, { mistakes: [{ when: `${b}x+${a}`, error: 'relationships', say: 'You exchanged the single amount and the monthly amount.' }] }),
         expr('Cost of B after `x` months', `${c}x+${d}`, { mistakes: [{ when: `${d}x+${c}`, error: 'relationships', say: 'You exchanged the single amount and the monthly amount.' }] }),
         num('Months until the costs are equal', n, { unit: 'months', mistakes: [{ when: `(${d}+${b})/${a - c}`, error: 'relationships', say: `At the start, B is more expensive by \`${d} - ${b}\`. You used the sum.` }, { when: `(${d}-${b})/${a}`, error: 'relationships', say: `B also grows each month. The gap closes by \`${a} - ${c}\` dollars per month, not by ${a}.` }] })],
-      hints: ['Which contract is cheaper at the start? Which one grows faster?', 'The gap at the start becomes smaller by the same amount each month.', 'Make a table with the cost of A, the cost of B and the gap.', `\`${a}x + ${b} = ${c}x + ${d}\``, `The gap at the start is \`${d} - ${b} = ${d - b}\`. It closes by ${a - c} each month.`],
+      hints: ['Which contract is cheaper at the start? Which one grows faster?', 'The gap at the start becomes smaller by the same amount each month.', 'Make a table with the cost of A, the cost of B and the gap.', 'Each cost has the same form: the monthly amount for each of the `x` months, plus the single amount.', `The gap at the start is \`${d} - ${b} = ${d - b}\`. It closes by ${a - c} each month.`],
       hintVisual: { kind: 'table', head: ['months', 'A', 'B', 'gap'], rows: [0, 1, 2].map((i) => [String(i), String(a * i + b), String(c * i + d), String(c * i + d - a * i - b)]) },
       solution: [`Equal costs: \`${a}x + ${b} = ${c}x + ${d}\`.`, `\`${a - c}x = ${d - b}\`, so \`x = ${n}\`.`, `Check: A costs \`${a * n + b}\` and B costs \`${c * n + d}\`.`, 'The gap method and the equation do the same thing: gap divided by closing speed.'],
     }
@@ -224,18 +226,25 @@ export const module4: Template[] = [
   }),
 
   family('gen.share', 8, ['generalisation', 'symbolic'], (r) => {
-    const v = r.pick([
-      { ctx: 'A factor and a difference', p: 'Two amounts have the total `T`. The larger one is `k` times the smaller one, plus `c`.', ans: '(T-c)/(k+1)', e: 'T/(k+1)-c', eq: 'x + kx + c = T', rest: 'T - c', dir: 'Remove', test: 'With `T = 66`, `k = 2` and `c = 6`, the smaller amount is 20.' },
-      { ctx: 'A factor and a missing piece', p: 'Two amounts have the total `T`. The larger one is `k` times the smaller one, minus `c`.', ans: '(T+c)/(k+1)', e: 'T/(k+1)+c', eq: 'x + kx - c = T', rest: 'T + c', dir: 'Add', test: 'With `T = 54`, `k = 2` and `c = 6`, the smaller amount is 20.' },
+    // One of the quantities is sometimes a number. The structure stays the same.
+    const kk = r.int(2, 6), cc = r.int(3, 9), known = r.pick(['none', 'k', 'c'] as const)
+    const K = known === 'k' ? String(kk) : 'k', C = known === 'c' ? String(cc) : 'c', K1 = known === 'k' ? String(kk + 1) : 'k + 1'
+    const w = r.pick([
+      { ctx: 'Two amounts, any numbers', two: 'Two amounts have the total `T`.' }, { ctx: 'Two groups, any numbers', two: 'Two groups have `T` members together.' }, { ctx: 'Two invoices, any numbers', two: 'Two invoices have the total `T`.' },
     ])
+    const more = r.pick([true, false]), s = more ? '+' : '-', o = more ? '-' : '+', T = 20 * (kk + 1) + (more ? cc : -cc)
+    const v = {
+      ctx: w.ctx, p: `${w.two} The larger one is \`${K}\` times the smaller one, ${more ? 'plus' : 'minus'} \`${C}\`.`, ans: `(T${o}${C})/(${K1})`, e: `T/(${K1})${o}${C}`, eq: `x + ${K}x ${s} ${C} = T`, rest: `T ${o} ${C}`, dir: more ? 'Remove' : 'Add',
+      test: `With \`T = ${T}\`, \`k = ${kk}\` and \`c = ${cc}\`, the smaller amount is 20.`,
+    }
     return {
-      context: v.ctx, params: {}, domain: '`k > 0`, and all amounts are zero or greater.', prompt: `${v.p} Find a formula for the smaller amount.`,
+      context: v.ctx, params: { kk, cc }, domain: '`k > 0`, and all amounts are zero or greater.', prompt: `${v.p} Find a formula for the smaller amount.`,
       parts: [expr('Smaller amount', v.ans, { mistakes: [
-        { when: v.e, error: 'symbols', say: 'You divided before you corrected the total for `c`. Only one of the amounts contains `c`.' },
-        { when: 'T/(k+1)', error: 'relationships', say: 'The `c` is missing. This formula is correct only when `c = 0`.' },
-        { when: v.ans.replace('k+1', 'k'), error: 'quantities', say: 'The total contains `k` units and one more unit: the smaller amount itself.' }] })],
-      hints: ['Choose numbers for `T`, `k` and `c`. Solve that problem first.', 'Which steps did you use? Do the same steps with letters.', 'Draw 1 unit, `k` units and the piece `c`.', `\`${v.eq}\``, `${v.dir} \`c\` on both sides: \`(k + 1)x = ${v.rest}\`.`],
-      solution: [`Let \`x\` be the smaller amount: \`${v.eq}\`.`, `\`(k + 1)x = ${v.rest}\``, `\`x = \\frac{${v.rest}}{k + 1}\``, v.test, 'For `c = 0` you get the formula for two amounts with a factor. The new formula contains the old one.'],
+        { when: v.e, error: 'symbols', say: `You divided before you corrected the total for \`${C}\`. Only one of the amounts contains it.` },
+        { when: `T/(${K1})`, error: 'relationships', say: `The \`${C}\` is missing from your formula.` },
+        { when: `(T${o}${C})/${K}`, error: 'quantities', say: 'The total contains the units of the larger amount and one more unit: the smaller amount itself.' }] })],
+      hints: ['Choose a number for each letter. Solve that problem first.', 'Which steps did you use? Do the same steps with letters.', `Draw 1 unit, \`${K}\` units and the piece \`${C}\`.`, `\`${v.eq}\``, `${v.dir} \`${C}\` on both sides. Then divide both sides by the number of units.`],
+      solution: [`Let \`x\` be the smaller amount: \`${v.eq}\`.`, `\`${known === 'k' ? K1 : '(k + 1)'}x = ${v.rest}\``, `\`x = \\frac{${v.rest}}{${K1}}\``, v.test, 'If the extra piece is 0, you get the formula for two amounts with a factor. The new formula contains the old one.'],
     }
   }, { heuristics: ['Test a small case', 'Generalize a solved case'] }),
 

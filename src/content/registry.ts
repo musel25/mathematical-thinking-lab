@@ -54,11 +54,26 @@ export const rawParts = (name: string, seed: number) => template(name).make(rng(
 /** Full bibliographic and prerequisite data for one exercise. */
 export const provenance = (e: Exercise) => ({ module: SKILLS[e.skill]!.module, prerequisites: SKILLS[e.skill]!.needs, references: SKILLS[e.skill]!.refs })
 
+const faces = new Map<string, string>()
+/** Everything that the learner reads before an answer. */
+export const face = (id: string): string => {
+  let f = faces.get(id)
+  if (!f) {
+    const e = exercise(id)
+    f = JSON.stringify([e.prompt, e.visual, e.parts.map((p) => [p.label, p.kind === 'find-error' ? p.steps : ''])])
+    faces.set(id, f)
+  }
+  return f
+}
+
 /** Next unused seed of a family. Fixed families have the single seed 0. */
 export const fresh = (id: string, used: ReadonlySet<string>): string => {
   if (isFixed(template(id))) return `${id}#0`
-  let n = 1
-  while (used.has(`${id}#${n}`)) n++
-  return `${id}#${n}`
+  const met = new Set([...used].filter((u) => u.startsWith(`${id}#`)).map(face))
+  let first = 1
+  while (used.has(`${id}#${first}`)) first++
+  // Different seeds can give the same text. Look for a problem that the learner has not read.
+  for (let n = first; n < first + 200; n++) if (!used.has(`${id}#${n}`) && !met.has(face(`${id}#${n}`))) return `${id}#${n}`
+  return `${id}#${first}`
 }
 export const followUp = (e: Exercise, used: ReadonlySet<string>) => fresh(template(e.template).follow ?? e.template, used)

@@ -36,33 +36,35 @@ export const module1: Template[] = [
   }),
 
   family('pw.letters', 3, ['translation', 'generalisation'], (r) => {
+    // One known part is sometimes a number, so that the learner reads each text again.
+    const n = r.int(2, 9), [A, z] = [r.pick(['a', 'a', String(n)]), r.int(3, 7)], [x, y] = [A === 'a' ? r.int(3, 6) : n, r.int(2, 5)], a = `\`${A}\``
     const c = r.pick([
-      { ctx: 'A dose in three portions', s: 'A patient receives `w` mL of fluid in three portions. The first is `a` mL and the second is `b` mL.', q: 'the third portion, in mL' },
-      { ctx: 'A working day', s: 'A working day has `w` hours. Meetings take `a` hours and email takes `b` hours. The rest is for research.', q: 'the hours for research' },
-      { ctx: 'A split file', s: 'A file of `w` MB is split into three pieces. The first two have `a` MB and `b` MB.', q: 'the size of the third piece, in MB' },
+      { ctx: 'A dose in three portions', s: `A patient receives \`w\` mL of fluid in three portions. The first is ${a} mL and the second is \`b\` mL.`, q: 'the third portion, in mL' },
+      { ctx: 'A working week', s: `A working week has \`w\` hours. Meetings take ${a} hours and email takes \`b\` hours. The rest is for research.`, q: 'the hours for research' },
+      { ctx: 'A split file', s: `A file of \`w\` MB is split into three pieces. The first two have ${a} MB and \`b\` MB.`, q: 'the size of the third piece, in MB' },
+      { ctx: 'A cable in three pieces', s: `A cable of \`w\` m is cut into three pieces. Two of them measure ${a} m and \`b\` m.`, q: 'the length of the last piece, in m' },
     ])
-    const [x, y, z] = [r.int(3, 6), r.int(2, 5), r.int(3, 7)]
     return {
-      context: c.ctx, params: { x, y, z }, domain: '`w ≥ a + b`, because a part cannot be negative.',
+      context: c.ctx, params: { x, y, z }, domain: `\`w ≥ ${A} + b\`, because a part cannot be negative.`,
       prompt: `${c.s} Write an expression for ${c.q}.`,
-      parts: [expr(`Expression for ${c.q}`, 'w-a-b', {
+      parts: [expr(`Expression for ${c.q}`, `w-${A}-b`, {
         mistakes: [
-          { when: 'w-a+b', error: 'symbols', say: 'Your expression removes `a` but adds `b` back. Both known parts must leave the whole. If you use parentheses, the minus sign applies to everything inside.' },
-          { when: 'a+b-w', error: 'relationships', say: 'The order is reversed. Start from the whole and remove the known parts.' },
-          { when: 'w+a+b', error: 'relationships', say: 'The parts `a` and `b` are already inside `w`. Do not add them again.' },
+          { when: `w-${A}+b`, error: 'symbols', say: `Your expression removes ${a} but adds \`b\` back. Both known parts must leave the whole. If you use parentheses, the minus sign applies to everything inside.` },
+          { when: `${A}+b-w`, error: 'relationships', say: 'The order is reversed. Start from the whole and remove the known parts.' },
+          { when: `w+${A}+b`, error: 'relationships', say: `The parts ${a} and \`b\` are already inside \`w\`. Do not add them again.` },
         ],
       })],
       hints: [
         'What does each letter measure? Which letter is the whole?',
         'Three parts together make `w`.',
-        'Draw one bar of length `w`. Mark `a` and `b` inside it. Look at what is left.',
-        'You can write `a + b + ? = w`.',
-        'Remove the first part from the whole: `w - a`. One more part must go.',
+        `Draw one bar of length \`w\`. Mark ${a} and \`b\` inside it. Look at what is left.`,
+        `You can write \`${A} + b + ? = w\`.`,
+        `Remove the first part from the whole: \`w - ${A}\`. One more part must go.`,
       ],
-      hintVisual: bars([['whole', known(x, 'a'), known(y, 'b'), ghost(z, '?')]], 'w'),
+      hintVisual: bars([['whole', known(x, A), known(y, 'b'), ghost(z, '?')]], 'w'),
       solution: [
-        'The whole is `w`, and `a + b + \\text{third} = w`.',
-        'Remove both known parts: `w - a - b`. The form `w - (a + b)` says the same thing.',
+        `The whole is \`w\`, and \`${A} + b + \\text{third} = w\`.`,
+        `Remove both known parts: \`w - ${A} - b\`. The form \`w - (${A} + b)\` says the same thing.`,
         `Test with numbers: if the parts are ${x}, ${y} and ${z}, the whole is ${x + y + z}, and \`${x + y + z} - ${x} - ${y} = ${z}\`.`,
       ],
     }
@@ -135,18 +137,26 @@ export const module1: Template[] = [
     }
   }),
 
-  family('cmp.flaw', 5, ['independent', 'translation'], () => ({
-    context: 'A confident calculation', params: { a: 45, d: 18 }, domain: WHOLE,
-    prompt: 'Problem: “Lab A processed 45 samples. Lab A processed 18 fewer samples than Lab B. How many samples did both labs process together?” Read this solution. Select the first incorrect step.',
+  family('cmp.flaw', 5, ['independent', 'translation'], (r) => {
+    const a = r.int(35, 80), d = r.int(8, 25)
+    const w = r.pick([
+      { ctx: 'A confident calculation', A: 'Lab A', B: 'Lab B', v: 'processed', o: 'samples' },
+      { ctx: 'Two reading lists', A: 'Course A', B: 'Course B', v: 'uses', o: 'articles' },
+      { ctx: 'Two night shifts', A: 'Clinic A', B: 'Clinic B', v: 'treated', o: 'patients' },
+    ])
+    return {
+    context: w.ctx, params: { a, d }, domain: WHOLE,
+    prompt: `Problem: “${w.A} ${w.v} ${a} ${w.o}. This is ${d} fewer than ${w.B}. What is the total for both?” Read this solution. Select the first incorrect step.`,
     parts: [
-      { kind: 'find-error', label: 'First incorrect step', wrong: 1, error: 'relationships', why: 'Right. “Lab A processed 18 fewer than Lab B” makes Lab B the larger amount. The solver reacted to the word “fewer” and subtracted.', steps: [
-        'Lab A processed 45 samples.', 'The word “fewer” means subtraction, so Lab B processed `45 - 18 = 27`.', 'Together they processed `45 + 27`.', 'The total is `72` samples.'] },
-      num('Correct total', 108, { unit: 'samples', mistakes: [{ when: '72', error: 'relationships', say: 'This is the total from the flawed solution. Lab B must be the larger lab.' }, { when: '63', error: 'understanding', say: 'This is the number for Lab B alone. The question asks for both labs together.' }] }),
+      { kind: 'find-error', label: 'First incorrect step', wrong: 1, error: 'relationships', why: `Right. “${d} fewer than ${w.B}” makes ${w.B} the larger amount. The solver reacted to the word “fewer” and subtracted.`, steps: [
+        `The amount for ${w.A} is ${a}.`, `The word “fewer” means subtraction, so the amount for ${w.B} is \`${a} - ${d} = ${a - d}\`.`, `Together they have \`${a} + ${a - d}\`.`, `The total is \`${2 * a - d}\` ${w.o}.`] },
+      num('Correct total', 2 * a + d, { unit: w.o, mistakes: [{ when: String(2 * a - d), error: 'relationships', say: `This is the total from the flawed solution. ${w.B} must have the larger amount.` }, { when: String(a + d), error: 'understanding', say: `This is the amount for ${w.B} alone. The question asks for both together.` }] }),
     ],
-    hints: ['Which lab processed more samples?', 'Compare each step with the sentence, not with a keyword.', 'Draw Lab A shorter than Lab B by 18.', 'Lab B is `45 + 18`.', 'Lab B processed 63 samples.'],
-    hintVisual: bars([['Lab A', known(45, '45')], ['Lab B', known(45, '45'), extra(18, '18')]]),
-    solution: ['Lab A has fewer samples, so Lab B has `45 + 18 = 63`.', 'Together: `45 + 63 = 108`.', 'Keywords describe one side of a comparison. A picture shows both sides.'],
-  }), { follow: 'cmp.language' }),
+    hints: [`Which amount is larger: ${w.A} or ${w.B}?`, 'Compare each step with the sentence, not with a keyword.', `Draw the bar for ${w.A} shorter than the bar for ${w.B} by ${d}.`, `The amount for ${w.B} is \`${a} + ${d}\`.`, `Calculate \`${a} + ${d}\`. Then add the amount for ${w.A}.`],
+    hintVisual: bars([[w.A, known(a, String(a))], [w.B, known(a, String(a)), extra(d, String(d))]]),
+    solution: [`${w.A} has fewer ${w.o}, so the amount for ${w.B} is \`${a} + ${d} = ${a + d}\`.`, `Together: \`${a} + ${a + d} = ${2 * a + d}\`.`, 'Keywords describe one side of a comparison. A picture shows both sides.'],
+    }
+  }),
 
   family('sd.solve', 6, ['independent', 'visual'], (r) => {
     const s = r.int(14, 60), d = r.int(4, 22), T = 2 * s + d
@@ -159,7 +169,7 @@ export const module1: Template[] = [
       context: c.ctx, params: { s, d, T }, domain: WHOLE, prompt: `${c.p} Find both amounts.`,
       parts: [
         num(c.S, s, { unit: c.u, mistakes: [
-          ...(T - d !== s ? [{ when: String(T - d), error: 'relationships' as const, say: `If one amount is ${T - d}, the other is ${d}. Then the difference is not ${d}. The difference is the gap between the amounts. It is not one of the amounts.` }] : []),
+          ...(s !== d ? [{ when: String(T - d), error: 'relationships' as const, say: `If one amount is ${T - d}, the other is ${d}. Then the difference is not ${d}. The difference is the gap between the amounts. It is not one of the amounts.` }] : []),
           { when: `${T}/2-${d}`, error: 'relationships', say: `You split the total equally and then moved the whole difference from one side. That creates a gap of ${2 * d}, because the other side also changes.` },
           { when: `${T}/2`, error: 'relationships', say: 'This would make the two amounts equal. The problem says that they differ.' },
         ], check: { expr: `x+x+${d}`, equals: String(T), say: `If the smaller amount is {v}, the larger is ${d} more, and together they make {r}. The problem says ${T}.` } }),
@@ -309,7 +319,7 @@ export const module1: Template[] = [
         num('Suppose that the useful fact is true. What is the larger amount?', T / 2 + 10, { units: ['kits', 'm²', 'm2'], mistakes: [{ when: String(T / 2 - 10), error: 'understanding', say: 'This is the smaller amount.' }, { when: String(T / 2 + 20), error: 'relationships', say: 'Then the smaller amount is 20 below the half, and the gap is 40.' }] }),
       ],
       hints: ['Try to invent two different answers that both agree with the text.', 'How many independent relationships do you have for two unknown amounts?', `Write a table of pairs with the sum ${T}.`, 'A useful fact must exclude most of the pairs.', `With a difference of 20: remove 20 from ${T} and split the rest.`],
-      hintVisual: { kind: 'table', head: ['first', 'second', 'sum'], rows: [[String(same), String(same), String(T)], [String(same + 10), String(same - 10), String(T)], ['…', '…', String(T)]] },
+      hintVisual: { kind: 'table', head: ['first', 'second', 'sum'], rows: [[String(same), String(same), String(T)], [String(same + 30), String(same - 30), String(T)], ['…', '…', String(T)]] },
       solution: ['One relationship between two unknown amounts leaves many possibilities.', 'A new and independent relationship is necessary. A fact that follows from the total does not help.', `With the difference 20: \`(${T} - 20) \\div 2 = ${T / 2 - 10}\` and \`${T / 2 - 10} + 20 = ${T / 2 + 10}\`.`],
     }
   }, { heuristics: ['Test possibilities'] }),

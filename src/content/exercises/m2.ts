@@ -32,18 +32,21 @@ export const module2: Template[] = [
   }),
 
   family('grp.letters', 3, ['translation'], (r) => {
+    const v = r.pick([20, 30, 40, 50, 100, 150, 250, 500])
     const c = r.pick([
-      { ctx: 'Infusion bags', s: '`n` bags contain `v` mL each. The fluid is divided equally between `p` patients.', q: 'the volume for each patient, in mL' },
-      { ctx: 'A shared taxi', s: 'A taxi makes `n` trips at `v` dollars each. `p` colleagues share the cost equally.', q: 'the cost for each colleague, in dollars' },
+      { ctx: 'Infusion bags', s: `\`n\` bags contain ${v} mL each. The fluid is divided equally between \`p\` patients.`, q: 'the volume for each patient, in mL' },
+      { ctx: 'A shared taxi', s: `A taxi makes \`n\` trips at $${v} each. \`p\` colleagues share the cost equally.`, q: 'the cost for each colleague, in dollars' },
+      { ctx: 'A document archive', s: `\`n\` boxes contain ${v} documents each. \`p\` assistants divide the documents equally.`, q: 'the number of documents for each assistant' },
     ])
     return {
-      context: c.ctx, params: {}, domain: '`p ≥ 1`.', prompt: `${c.s} Write an expression for ${c.q}.`,
-      parts: [expr(`Expression for ${c.q}`, 'n*v/p', { mistakes: [
-        { when: 'n*p/v', error: 'relationships', say: 'First find the total: how many groups, and how much in each one?' },
-        { when: 'v/p', error: 'quantities', say: 'This divides only one of the `n` equal groups.' },
-        { when: '(n+v)/p', error: 'relationships', say: 'Equal groups give a product, not a sum.' }] })],
-      hints: ['What is the total before the division?', 'There are `n` equal groups of `v`.', 'Draw `n` equal pieces. Then cut the whole bar into `p` pieces.', 'The total is `n \\cdot v`.', 'Divide the total by `p`.'],
-      solution: ['Total: `n \\cdot v`.', 'Each share: `\\frac{nv}{p}`.', 'Test with small numbers: 3 groups of 10, shared by 5, give 6 for each.'],
+      context: c.ctx, params: { v }, domain: '`p ≥ 1`.', prompt: `${c.s} Write an expression for ${c.q}.`,
+      parts: [expr(`Expression for ${c.q}`, `n*${v}/p`, { mistakes: [
+        { when: `n*p/${v}`, error: 'relationships', say: 'First find the total: how many groups, and how much in each one?' },
+        { when: `${v}/p`, error: 'quantities', say: 'This divides only one of the `n` equal groups.' },
+        { when: `${v}n`, error: 'understanding', say: 'This is the total. It is not yet divided.' },
+        { when: `(n+${v})/p`, error: 'relationships', say: 'Equal groups give a product, not a sum.' }] })],
+      hints: ['What is the total before the division?', `There are \`n\` equal groups of ${v}.`, 'Draw `n` equal pieces. Then cut the whole bar into `p` pieces.', `The total is \`n \\cdot ${v}\`.`, 'Divide the total by `p`.'],
+      solution: [`Total: \`n \\cdot ${v} = ${v}n\`.`, `Each share: \`\\frac{${v}n}{p}\`.`, `Test with small numbers: 4 groups of ${v}, shared by 2, give ${2 * v} for each.`],
     }
   }),
 
@@ -135,7 +138,7 @@ export const module2: Template[] = [
         ]),
         num(`Price of the ${c.a}, in dollars`, p, { unit: 'dollars', mistakes: [{ when: String(p * k), error: 'understanding', say: `This is the price of the ${c.b}.` }], check: { expr: `x+${k}*x`, equals: String(T), say: `If the ${c.a} costs {v}, then both together cost {r}. The text says ${T}.` } }),
       ],
-      hints: ['Which numbers do you not know?', `One price is ${times(k)} the other. The two prices add to ${T}.`, `Draw 1 unit and ${k} units. Write \`x\` in each unit.`, `If \`x\` is the price of the ${c.a}, the ${c.b} costs \`${k}x\`.`, `The bars show \`x + ${k}x = ${T}\`. How many \`x\` are on the left?`],
+      hints: ['Which numbers do you not know?', `One price is ${times(k)} the other. The two prices add to ${T}.`, `Draw 1 unit and ${k} units. Write \`x\` in each unit.`, `If \`x\` is the price of the ${c.a}, the ${c.b} costs \`${k}x\`.`, `The bars contain \`1 + ${k}\` units with the length \`x\`. Together they are ${T}. Say this with an equation.`],
       hintVisual: bars([[c.a, unit('x')], [c.b, ...units(Math.min(k, 9), 'x')]], `$${T}`),
       solution: [`Let \`x\` be ${c.A}. The ${c.b} costs \`${k}x\`.`, `Both together: \`x + ${k}x = ${T}\`.`, `One \`x\` and ${k} more \`x\` are ${k + 1} \`x\`: \`${k + 1}x = ${T}\`, so \`x = ${p}\`.`, `Look back: \`${p} + ${k} \\cdot ${p} = ${T}\`.`],
     }
@@ -176,19 +179,19 @@ export const module2: Template[] = [
   }), { follow: 'gen.share', heuristics: ['Test a small case', 'Generalize a solved case'] }),
 
   family('avm.sort', 5, ['translation'], (r) => {
-    const n = r.int(4, 9)
+    const n = r.int(4, 9), m = r.pick([2, 3, 5]), many = times(m)
     return {
-      context: 'Five sentences about money', params: { n }, domain: MONEY,
+      context: 'Five sentences about money', params: { n, m }, domain: MONEY,
       prompt: `Anna has \`a\` dollars. Each sentence describes a different person. Write an expression for each amount.`,
       parts: [
         expr(`John has $${n} more than Anna.`, `a+${n}`, { mistakes: [{ when: `${n}a`, error: 'relationships', say: `This is “${n} times as much”. The sentence gives a difference.` }] }),
         expr(`Luis has ${times(n)} as much money as Anna.`, `${n}a`, { mistakes: [{ when: `a+${n}`, error: 'relationships', say: `This is “$${n} more”. The sentence gives a factor.` }] }),
         expr(`Marta has $${n} less than Anna.`, `a-${n}`, { mistakes: [{ when: `${n}-a`, error: 'relationships', say: 'The order is reversed. Start from Anna’s amount.' }] }),
         expr(`Omar has 1/${n} of Anna’s money.`, `a/${n}`, { mistakes: [{ when: `a-1/${n}`, error: 'relationships', say: 'A fraction **of** an amount is a multiplication or a division, not a subtraction.' }] }),
-        expr(`Sofia has three times Anna’s money, plus $${n}.`, `3a+${n}`, { mistakes: [{ when: `3(a+${n})`, error: 'relationships', say: `This triples the $${n} too. The sentence adds $${n} once, after the multiplication.` }] }),
+        expr(`Sofia has ${many} Anna’s money, plus $${n}.`, `${m}a+${n}`, { mistakes: [{ when: `${m}(a+${n})`, error: 'relationships', say: `This multiplies the $${n} too. The sentence adds $${n} once, after the multiplication.` }] }),
       ],
-      hints: ['For each sentence, suppose that Anna has $100. What does the other person have?', 'Decide first: does the sentence compare by a difference or by a factor?', 'For a difference, draw an extra piece. For a factor, draw equal units.', '“More” and “less” move the amount. “Times” and “of” scale the amount.', `John: \`a + ${n}\`.`],
-      solution: [`Differences: \`a + ${n}\` and \`a - ${n}\`.`, `Factors: \`${n}a\` and \`\\frac{a}{${n}}\`.`, `Both: \`3a + ${n}\`.`, `The same number ${n} appears in every sentence. Its role changes: an amount of dollars, or a number of times.`],
+      hints: ['For each sentence, suppose that Anna has $100. What does the other person have?', 'Decide first: does the sentence compare by a difference or by a factor?', 'For a difference, draw an extra piece. For a factor, draw equal units.', '“More” and “less” move the amount. “Times” and “of” scale the amount.', `If Anna has $100, then John has $${100 + n} and Luis has $${100 * n}. Which operation produced each number?`],
+      solution: [`Differences: \`a + ${n}\` and \`a - ${n}\`.`, `Factors: \`${n}a\` and \`\\frac{a}{${n}}\`.`, `Both: \`${m}a + ${n}\`.`, `The same number ${n} appears in every sentence. Its role changes: an amount of dollars, or a number of times.`],
     }
   }),
 
@@ -200,8 +203,8 @@ export const module2: Template[] = [
       context: 'Two almost identical problems', params: { k, T }, domain: MONEY,
       prompt: `Two shops sell the same kind of set for $${T}.\n\n**Shop 1:** ${A} costs **$${k} more** than ${B}.\n\n**Shop 2:** ${A} costs **${k} times as much** as ${B}.\n\nFind the price of ${B} in each shop.`,
       parts: [
-        num('Shop 1, in dollars', `(${T}-${k})/2`, { unit: 'dollars', mistakes: [{ when: String(2 * m), error: 'relationships', say: 'This is the answer for shop 2. Here the relationship is a difference.' }, { when: String(T - k), error: 'relationships', say: `Then the other item would cost $${k}, and the difference would not be $${k}.` }], check: { expr: `x+x+${k}`, equals: String(T), say: `If it costs {v}, the set costs {r}. The set costs ${T}.` } }),
-        num('Shop 2, in dollars', 2 * m, { unit: 'dollars', mistakes: [{ when: `(${T}-${k})/2`, error: 'relationships', say: 'This is the answer for shop 1. Here the relationship is a factor.' }, { when: `${T}/${k}`, error: 'relationships', say: `The set contains ${k} units and one more unit.` }], check: { expr: `x+${k}*x`, equals: String(T), say: `If it costs {v}, the set costs {r}. The set costs ${T}.` } }),
+        num('Shop 1, in dollars', `(${T}-${k})/2`, { unit: 'dollars', mistakes: [{ when: String(2 * m), error: 'relationships', say: `This value uses ${k} as a factor. In shop 1, the ${k} is a difference in dollars.` }, { when: String(T - k), error: 'relationships', say: `Then the other item would cost $${k}, and the difference would not be $${k}.` }], check: { expr: `x+x+${k}`, equals: String(T), say: `If it costs {v}, the set costs {r}. The set costs ${T}.` } }),
+        num('Shop 2, in dollars', 2 * m, { unit: 'dollars', mistakes: [{ when: `(${T}-${k})/2`, error: 'relationships', say: `This value uses ${k} as a difference. In shop 2, the ${k} is a factor.` }, { when: `${T}/${k}`, error: 'relationships', say: `The set contains ${k} units and one more unit.` }], check: { expr: `x+${k}*x`, equals: String(T), say: `If it costs {v}, the set costs {r}. The set costs ${T}.` } }),
       ],
       hints: ['In which shop is the number an amount of dollars?', 'Shop 1 gives a difference. Shop 2 gives a factor.', 'Draw both models. One has an extra piece. The other has only equal units.', `Shop 1: \`x + (x + ${k}) = ${T}\`. Shop 2: \`x + ${k}x = ${T}\`.`, `Shop 1: remove the extra piece, \`${T} - ${k}\`. Shop 2: count ${k + 1} units.`],
       hintVisual: bars([['shop 1', unit('x', 3)], ['', unit('x', 3), extra(1, String(k))]], `$${T}`),
@@ -270,7 +273,7 @@ export const module2: Template[] = [
         ]),
         num(`${w.q} (the smaller amount)`, s, { unit: w.u, mistakes: [{ when: String(k * s + c), error: 'understanding', say: 'This is the larger amount.' }, { when: `${T}/${k + 1}-${c}`, error: 'symbols', say: `You divided first. The extra ${c} belongs to the total before the division. Remove it first.` }], check: { expr: `x+${k}*x+${c}`, equals: String(T), say: `If the smaller amount is {v}, both together make {r}. The text says ${T}.` } }),
       ],
-      hints: ['Which amount is described by means of the other one?', `The larger amount is ${k} equal units and an extra piece of ${c}.`, 'Draw the units first. Then add the extra piece.', `If the smaller amount is \`x\`, the larger is \`${k}x + ${c}\`.`, `\`x + ${k}x + ${c} = ${T}\`. Remove the extra piece from both sides.`],
+      hints: ['Which amount is described by means of the other one?', `The larger amount is ${k} equal units and an extra piece of ${c}.`, 'Draw the units first. Then add the extra piece.', `If the smaller amount is \`x\`, the larger is \`${k}x + ${c}\`.`, `Add the two amounts. The sum is ${T}. To solve, remove the extra piece from both sides first.`],
       hintVisual: bars([['smaller', unit('x', 2)], ['larger', ...units(k).map((u) => ({ ...u, w: 2 })), extra(1, String(c))]], String(T)),
       solution: [`Let \`x\` be ${w.a}. The other amount is \`${k}x + ${c}\`.`, `\`x + ${k}x + ${c} = ${T}\`, so \`${k + 1}x = ${T - c}\`.`, `\`x = ${s}\`. The larger amount is \`${k} \\cdot ${s} + ${c} = ${k * s + c}\`.`, `Look back: \`${s} + ${k * s + c} = ${T}\`.`],
     }
@@ -319,7 +322,7 @@ export const module2: Template[] = [
         num('How many trips use a completely full van?', q, { units: ['trips'], mistakes: [{ when: String(q + 1), error: 'understanding', say: 'The last van is not full.' }] }),
         num('How many boxes does the last trip carry?', m, { units: ['boxes', 'box'], mistakes: [{ when: String(s - m), error: 'understanding', say: 'This is the number of empty places in the last van.' }] }),
       ],
-      hints: ['What does each question count?', `${T} is a number of complete groups of ${s}, and a remainder.`, 'Draw full vans, and one van that is not full.', `\`${T} = ${s} \\cdot ? + \\text{rest}\``, `\`${s} \\cdot ${q} = ${s * q}\``],
+      hints: ['What does each question count?', `${T} is a number of complete groups of ${s}, and a remainder.`, 'Draw full vans, and one van that is not full.', `\`${T} = ${s} \\cdot ? + \\text{rest}\``, `Count the boxes in full vans: ${s}, ${2 * s}, ${3 * s}, … Stop before you pass ${T}.`],
       solution: [`\`${T} = ${s} \\cdot ${q} + ${m}\`.`, `Full trips: ${q}. Boxes in the last trip: ${m}. Trips in total: ${q + 1}.`, 'The calculation is the same for all three questions. The situation decides what to do with the remainder.'],
     }
   }),

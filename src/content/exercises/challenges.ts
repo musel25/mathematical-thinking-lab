@@ -41,7 +41,7 @@ export const challenges: Template[] = [
   }, { challenge: true, heuristics: ['Replace one object with another'] }),
 
   family('inv.gates', 9, ['heuristic', 'independent'], (r) => {
-    const e = r.int(1, 5), g = r.pick([3, 4])
+    const e = r.int(1, 9), g = r.pick([3, 4])
     let s = e
     for (let i = 0; i < g; i++) s = 2 * (s + 1)
     const chain = Array.from({ length: g }, (_, i) => { let v = e; for (let j = 0; j <= i; j++) v = 2 * (v + 1); return v })
@@ -61,7 +61,7 @@ export const challenges: Template[] = [
         expr('Sum of the first `n` odd numbers', 'n^2', { mistakes: [{ when: '2n-1', error: 'understanding', say: 'This is the last odd number that you add. The question asks for the sum.' }, { when: '2n', error: 'generalisation', say: 'This works for `n = 2` only. Test it with `n = 3`.' }] }),
         num(`Sum of the first ${m} odd numbers`, m * m),
         explain('A pattern in four cases is not a proof. Use a picture of squares to explain why it continues.', ['I describe how to go from one square to the next larger square.', 'I say how many small squares the new border has.', 'I connect the border with the next odd number.'], 'Take a square with side n, made of small tiles. To make a square with side n + 1, I add a border along two sides: n tiles on the right, n tiles on top and 1 in the corner. That is 2n + 1 tiles, which is exactly the next odd number. So each odd number turns one square into the next one. We start with 1, a square with side 1, so the sum of the first n odd numbers is always n².', ['border|side|corner|row|layer'])],
-      hints: ['Write the four results in a row. Do you know these numbers?', 'Each result is a number times itself.', 'Draw 1 tile. Add 3 tiles around it to make a square. Then add 5.', 'The square with side `n` has `n \\cdot n` tiles.', 'The border from side `n` to side `n + 1` has `2n + 1` tiles.'],
+      hints: ['Write the four results in a row. Do you know these numbers?', 'Each result is a number times itself.', 'Draw 1 tile. Add 3 tiles around it to make a square. Then add 5.', 'The square with side `n` has `n` rows. How many tiles does each row have?', 'The border from side `n` to side `n + 1` has `2n + 1` tiles.'],
       hintVisual: { kind: 'table', head: ['n', '1', '2', '3', '4'], rows: [['sum', '1', '4', '9', '16']] },
       solution: ['The sums are 1, 4, 9, 16: the squares.', 'A square with side `n` becomes a square with side `n + 1` when you add `n + n + 1 = 2n + 1` tiles. This is the next odd number.', `So the sum is \`n^2\`. For ${m}: ${m * m}.`],
     }
@@ -86,7 +86,7 @@ export const challenges: Template[] = [
       parts: [
         num('Distance between neighbors, in m', g, { unit: 'm', mistakes: [{ when: `${g * k}/${k + 1}`, error: 'relationships', say: `From sensor 1 to sensor ${k + 1} there are fewer gaps than sensors. Draw them.` }] }),
         num('Number of sensors', n, { mistakes: [{ when: String(n + 1), error: 'relationships', say: 'You used the rule for a straight line. On a ring, the last gap leads back to the first sensor.' }] })],
-      hints: [`How many gaps are there between sensor 1 and sensor ${k + 1}?`, 'A straight line and a ring count gaps in different ways.', 'Draw a ring with 3 points. Count the points and the gaps.', `${k} gaps are ${g * k} m.`, `One gap is ${g} m. How many gaps fit in ${g * n} m?`],
+      hints: [`How many gaps are there between sensor 1 and sensor ${k + 1}?`, 'A straight line and a ring count gaps in different ways.', 'Draw a ring with 3 points. Count the points and the gaps.', `${k} gaps are ${g * k} m.`, `Calculate the length of one gap. How many such gaps fit in ${g * n} m?`],
       solution: [`From sensor 1 to sensor ${k + 1} there are ${k} gaps, so one gap is \`${g * k} \\div ${k} = ${g}\` m.`, `The ring has \`${g * n} \\div ${g} = ${n}\` gaps.`, `On a ring, each gap belongs to one sensor. So there are ${n} sensors.`],
     }
   }, { challenge: true, heuristics: ['Draw a diagram', 'Test a small case'] }),

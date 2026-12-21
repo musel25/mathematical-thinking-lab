@@ -29,7 +29,7 @@ export const module3: Template[] = [
   }, { heuristics: ['Use structure before calculation'] }),
 
   family('ord.pairs', 6, ['heuristic', 'numerical'], (r) => {
-    const n = r.pick([10, 12, 14, 16, 18, 20, 24]), T = (n * (n + 1)) / 2
+    const n = 2 * r.int(5, 24), T = (n * (n + 1)) / 2
     return {
       context: 'A long sum', params: { n }, domain: 'Whole numbers.', prompt: `Calculate \`1 + 2 + 3 + … + ${n}\` without adding the numbers one by one.`,
       parts: [
@@ -54,7 +54,7 @@ export const module3: Template[] = [
       context: 'The area of a wall', params: { k, t, u }, domain: 'Lengths greater than zero.', prompt: `A wall is ${k} m high and ${t + u} m long. A vertical line cuts it into a part of ${t} m and a part of ${u} m. Find each area.`,
       visual: { kind: 'area', side: `${k}`, widths: [{ label: String(t), w: 5, product: '?' }, { label: String(u), w: 2, product: '?' }] },
       parts: [num('Left area, in m²', k * t, { units: ['m²', 'm2', 'm^2'] }), num('Right area, in m²', k * u, { units: ['m²', 'm2', 'm^2'], mistakes: [{ when: String(u), error: 'relationships', say: `The right part also has the full height of ${k} m.` }] }), num('Total area, in m²', k * (t + u), { units: ['m²', 'm2', 'm^2'], mistakes: [{ when: String(k * t + u), error: 'relationships', say: `You multiplied only one part by the height. Both parts are ${k} m high.` }] })],
-      hints: ['What do the two parts have in common?', 'Area is height times length. The height is the same for both parts.', `Write ${k} on the side of each part.`, `\`${k} \\cdot ${t}\` and \`${k} \\cdot ${u}\``, `\`${k} \\cdot ${t} = ${k * t}\``],
+      hints: ['What do the two parts have in common?', 'Area is height times length. The height is the same for both parts.', `Write ${k} on the side of each part.`, `\`${k} \\cdot ${t}\` and \`${k} \\cdot ${u}\``, 'Calculate the two products. Then add them for the whole wall.'],
       solution: [`Left: \`${k} \\cdot ${t} = ${k * t}\`. Right: \`${k} \\cdot ${u} = ${k * u}\`.`, `Total: \`${k * t} + ${k * u} = ${k * (t + u)}\`.`, `So \`${k}(${t} + ${u}) = ${k} \\cdot ${t} + ${k} \\cdot ${u}\`. The factor reaches **every** part.`],
     }
   }),
@@ -80,7 +80,7 @@ export const module3: Template[] = [
       parts: [
         num('Largest common factor', g, { mistakes: [{ when: String(g * Math.min(p, q)), error: 'symbols', say: 'This number must divide both coefficients.' }] }),
         expr('Factored form', `${g}(${p}x+${q})`, { form: 'factored', mistakes: [{ when: `${g}(${p}x+${g * q})`, error: 'symbols', say: `You took ${g} out of the first term only. Expand your answer and compare.` }] })],
-      hints: ['Which numbers divide both coefficients?', 'This is the distributive law, read from right to left.', `Imagine two rectangles with areas \`${g * p}x\` and ${g * q}. Which side can they share?`, `\`${g * p}x = ${g} \\cdot ${p}x\``, `\`${g * q} = ${g} \\cdot ${q}\``],
+      hints: ['Which numbers divide both coefficients?', 'This is the distributive law, read from right to left.', `Imagine two rectangles with areas \`${g * p}x\` and ${g * q}. Which side can they share?`, 'Write each term as a product. Both products must start with the same whole number.', `Test 2, 3, 4, … Keep the largest number that divides ${g * p} and ${g * q}.`],
       hintVisual: { kind: 'area', side: '?', widths: [{ label: '?', w: 4, product: `${g * p}x` }, { label: '?', w: 2, product: String(g * q) }] },
       solution: [`Both terms contain the factor ${g}.`, `\`${g * p}x + ${g * q} = ${g}(${p === 1 ? '' : p}x + ${q})\`.`, 'Verify: expand the product and compare with the start.'],
     }
@@ -105,7 +105,7 @@ export const module3: Template[] = [
       parts: [
         num(`Value before the last multiplication`, T / m, { mistakes: [{ when: String(T - m), error: 'relationships', say: `The opposite of “multiply by ${m}” is “divide by ${m}”.` }] }),
         num('The number', x, { mistakes: [{ when: `(${T}/${m})/${a}-${b}`, error: 'relationships', say: `You undid the steps in the wrong order. The addition came after the multiplication by ${a}, so undo it first.` }], check: { expr: `(${a}*x+${b})*${m}`, equals: String(T), say: `Start with {v} and follow the steps. You get {r}, not ${T}.` } })],
-      hints: ['What was the last thing that happened?', 'Each step has an opposite step. The order also reverses.', 'Write the chain with arrows. Then draw arrows from right to left.', `Undo “× ${m}” first.`, `\`${T} \\div ${m} = ${T / m}\``],
+      hints: ['What was the last thing that happened?', 'Each step has an opposite step. The order also reverses.', 'Write the chain with arrows. Then draw arrows from right to left.', `Undo “× ${m}” first.`, `Calculate \`${T} \\div ${m}\`. Then undo “+ ${b}”.`],
       hintVisual: { kind: 'table', head: ['number', `× ${a}`, `+ ${b}`, `× ${m}`], rows: [['?', '?', '?', String(T)]] },
       solution: [`Undo × ${m}: \`${T} \\div ${m} = ${T / m}\`.`, `Undo + ${b}: \`${T / m} - ${b} = ${a * x}\`.`, `Undo × ${a}: \`${a * x} \\div ${a} = ${x}\`.`, 'You remove your shoes before your socks: the last action is the first to undo.'],
     }
@@ -137,7 +137,7 @@ export const module3: Template[] = [
       parts: [
         num(`You remove ${b} g from both sides. What remains on the right, in grams?`, T - b, { unit: 'g', mistakes: [{ when: String(T), error: 'relationships', say: 'If you change only the left side, the balance tips. Remove the same mass on the right.' }] }),
         num('Mass of one box, in grams', x, { unit: 'g', mistakes: [{ when: String(T - b), error: 'understanding', say: `This is the mass of all ${a} boxes together.` }], check: { expr: `${a}*x+${b}`, equals: String(T), say: `With boxes of {v} g, the left side has {r} g. The right side has ${T} g.` } })],
-      hints: ['What does “level” tell you?', 'If you do the same to both sides, the balance stays level.', 'Cover the loose mass on the left with your hand. What must you change on the right?', `\`${a}x + ${b} = ${T}\``, `Remove ${b} from both sides: \`${a}x = ${T - b}\`.`],
+      hints: ['What does “level” tell you?', 'If you do the same to both sides, the balance stays level.', 'Cover the loose mass on the left with your hand. What must you change on the right?', `\`${a}x + ${b} = ${T}\``, `Remove ${b} from both sides. Then ${a} equal boxes share the mass that remains.`],
       solution: [`The picture says \`${a}x + ${b} = ${T}\`.`, `Remove ${b} from both sides: \`${a}x = ${T - b}\`.`, `Take one of ${a} equal parts on both sides: \`x = ${x}\`.`, 'The equals sign says “the same amount”. It does not say “now calculate”.'],
     }
   }),
@@ -210,6 +210,23 @@ export const module3: Template[] = [
         expr('A correct expanded form of the left side', c.right, { form: 'simplified', mistakes: [{ when: c.R, error: 'generalisation', say: 'This is the claim that you just refuted.' }] })],
       hints: ['How many examples do you need to refute the word “all”?', 'Zeros and ones often hide a difference. Use less special values.', 'Try `a = 2` and `b = 3` on both sides.', 'Calculate the left side with the correct order of operations.', c.why],
       solution: ['One counterexample refutes the claim. For example, try `a = 2` and `b = 3`.', c.why, 'A thousand agreements do not prove a general claim. One disagreement refutes it.'],
+    }
+  }, { heuristics: ['Find a counterexample'] }),
+
+  family('ctr.single', 4, ['generalisation', 'heuristic'], (r) => {
+    const k = r.int(2, 6), v = r.int(2, 9), c = (k - 1) * v
+    return {
+      context: 'One successful test', params: { k, v, c }, domain: ANY, prompt: `A colleague says that \`${k}x = x + ${c}\` is true for all numbers. The test with \`x = ${v}\` worked.`,
+      parts: [
+        num(`Value of the left side when \`x = ${v}\``, k * v),
+        num(`Value of the right side when \`x = ${v}\``, v + c),
+        { kind: 'counterexample', label: 'Now find a value that refutes the word “all”', left: `${k}x`, right: `x+${c}` },
+        { kind: 'choice', label: 'What did the test of the colleague prove?', options: [
+          { text: 'The two expressions are equivalent.', error: 'generalisation', say: 'Equivalent expressions agree for every value. You just found a value where these two disagree.' },
+          { text: `\`x = ${v}\` is a solution of the equation. It proves nothing about other numbers.`, correct: true, say: 'Correct. An equation asks for which values the sides agree. An identity claims that they always agree.' },
+          { text: 'Nothing at all.', error: 'verification', say: `The test does prove something: the two sides agree for the value ${v}.` }] }],
+      hints: ['How many values did the colleague test? How many values does “all” include?', 'The two sides can meet at one value and separate everywhere else.', 'Make a table with three values of `x` and both sides.', 'Try `x = 0` or `x = 1`.', 'Compare the two sides for your value. If they differ, the claim is false.'],
+      solution: [`For \`x = ${v}\` both sides are ${k * v}.`, `For \`x = 0\` the left side is 0 and the right side is ${c}. The claim is false.`, 'One agreement gives a solution. It does not give a law.'],
     }
   }, { heuristics: ['Find a counterexample'] }),
 

@@ -5,7 +5,7 @@ import katex from 'katex'
 import { variables } from '../math/parser'
 import * as Q from '../math/rational'
 import { PILOT_SKILLS } from './curriculum'
-import { exercise, followUp, hasTemplate, isFixed, rawParts, TEMPLATES } from './registry'
+import { exercise, face, followUp, fresh, hasTemplate, isFixed, rawParts, TEMPLATES } from './registry'
 import type { Exercise, Part } from './types'
 
 const seeds = (fixed: boolean) => (fixed ? [0] : Array.from({ length: 80 }, (_, i) => i + 1))
@@ -64,6 +64,21 @@ describe.each(TEMPLATES.map((t) => [t.id, t] as const))('%s', (id, t) => {
     for (const s of all) rawParts(id, s).forEach((p, i) => 'mistakes' in p && p.mistakes?.forEach((m, j) => coincides(p, m.when) && hits.set(i * 100 + j, (hits.get(i * 100 + j) ?? 0) + 1)))
     for (const [k, n] of hits) expect(n / all.length, `part ${Math.floor(k / 100)}, mistake ${k % 100}`).toBeLessThan(0.3)
   })
+  it('does not give the complete model or expression in a hint', () => {
+    for (const s of seeds(isFixed(t)).slice(0, 12)) {
+      const e = exercise(`${id}#${s}`)
+      for (const p of e.parts) {
+        if (p.kind !== 'expression' && p.kind !== 'model') continue
+        const ideal = idealAnswer(p)
+        for (const h of e.hints) for (const [, tex] of h.matchAll(/`([^`]+)`/g))
+          expect(grade(p, { ...ideal, text: tex!.replaceAll('\\cdot', '*') }).status, `${e.id}: ${h}`).not.toBe('correct')
+      }
+    }
+  })
+  it('offers many different texts', () => {
+    if (isFixed(t) || t.challenge) return
+    expect(new Set(seeds(false).map((s) => face(`${id}#${s}`))).size).toBeGreaterThanOrEqual(12)
+  })
   it('has a structurally equivalent follow-up', () => {
     if (t.follow) expect(hasTemplate(t.follow)).toBe(true)
     else expect(isFixed(t)).toBe(false)
@@ -77,7 +92,13 @@ it('gives the same exercise for the same identifier', () => {
   expect(exercise('tot.model#7').params).not.toEqual(exercise('tot.model#8').params)
 })
 
-it('covers every pilot skill with at least two families, one of them generative', () => {
+it('never repeats a text while the family has a new one', () => {
+  const used = new Set<string>()
+  for (let i = 0; i < 12; i++) used.add(fresh('avm.sort', used))
+  expect(new Set([...used].map(face)).size).toBe(12)
+})
+
+it('covers every pilot skill with at least two generative families, or one and a retry', () => {
   for (const s of PILOT_SKILLS) {
     const own = TEMPLATES.filter((t) => t.skill === s.id && !t.challenge)
     expect(own.length, s.id).toBeGreaterThanOrEqual(2)
