@@ -1,6 +1,6 @@
 import type { ErrorKind, Mistake, Part } from '../content/types'
 import {
-  constantTerm, counterexample, equivalent, equivalentEquations, evaluate, evaluateText, isFactored, isSimplified, isSolvedForm, parse, parseEquation, sameModel, scaleBetween, solveSystem,
+  constantTerm, counterexample, equivalent, equivalentEquations, evaluate, evaluateText, isFactored, isFullyFactored, isSimplified, isSolvedForm, parse, parseEquation, sameModel, scaleBetween, solveSystem,
 } from '../math/algebra'
 import { MathSyntaxError, type Node, variables } from '../math/parser'
 import * as Q from '../math/rational'
@@ -42,13 +42,39 @@ const matching = (mistakes: Mistake[] | undefined, test: (when: string) => boole
 const at = (v: Record<string, Q.Rat>) =>
   Object.entries(v).map(([k, x]) => `\`${k} = ${Q.show(x)}\``).join(' and ')
 
+const stem = (w: string) => w.toLowerCase().replace(/s$/, '').replace(/e$/, '')
+const MEASURES: Record<string, string> = Object.fromEntries(
+  Object.entries({
+    km: 'kilometer kilometre', m: 'meter metre', cm: 'centimeter centimetre', mm: 'millimeter millimetre', kg: 'kilogram kilo', g: 'gram gr', mg: 'milligram',
+    l: 'liter litre', ml: 'milliliter millilitre', gb: 'gigabyte', mb: 'megabyte', hour: 'h hr', minute: 'min', day: '', week: '', month: '', year: 'yr', dollar: 'usd', '%': 'percent', 'm²': 'm2 m^2',
+  }).flatMap(([k, names]) => [k, ...names.split(' ').filter(Boolean)].map((n) => [stem(n), k])),
+)
+const measure = (u: string): string | undefined => MEASURES[stem(u)] ?? (/^(square (meter|metre)s?|sq\.? ?m)$/i.test(u) ? 'm²' : undefined)
+
+/** Decides if the unit that the learner wrote fits. An unknown word is a question of notation, not an error. */
+const unitVerdict = (p: Of<'number'>, given: string): Verdict | null => {
+  const allowed = [p.unit, ...(p.units ?? [])].filter((u) => u !== undefined)
+  const same = (u: string) => stem(u) === stem(given) || (!!measure(u) && measure(u) === measure(given))
+  if ([...allowed, ...(p.label.match(/[a-zA-Z]+/g) ?? []).filter((w) => w.length > 2)].some(same)) return null
+  if (p.unit && measure(p.unit) && measure(given)) return wrong('quantities', `The question asks for ${p.unit}, not “${given}”.`)
+  return { status: 'unreadable', say: `I do not know the unit “${given}” in this question. Write only the number.` }
+}
+
+/** Accepts X for x when the exercise uses only one of them. */
+const fold = (raw: string, names: Iterable<string>): string => {
+  const known = new Set(names)
+  return raw.replace(/[a-zA-Z]/g, (c) => {
+    const other = c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase()
+    return !known.has(c) && known.has(other) ? other : c
+  })
+}
+
 const number = (p: Of<'number'>, raw: string): Verdict => {
-  let text = raw.trim()
-  const unit = /^(.*?[\d)])\s*([a-zA-Z°%][a-zA-Z°/%. ]*)$/.exec(text)
+  let text = raw.trim().replace(/^[a-zA-Z]\s*=\s*/, '')
+  const unit = /^(.*?[\d)])\s*([a-zA-Z°%][a-zA-Z°/%. ]*(?:²|\^?2)?)$/.exec(text)
   if (unit) {
-    const allowed = [p.unit, ...(p.units ?? [])].filter(Boolean).map((u) => u!.toLowerCase())
-    if (!allowed.includes(unit[2]!.trim().toLowerCase()))
-      return wrong('quantities', p.unit ? `The question asks for ${p.unit}, not “${unit[2]}”.` : `This number has no unit. Remove “${unit[2]}”.`)
+    const problem = unitVerdict(p, unit[2]!.trim())
+    if (problem) return problem
     text = unit[1]!
   }
   const node = parse(text)
@@ -70,9 +96,9 @@ const number = (p: Of<'number'>, raw: string): Verdict => {
 
 const expression = (p: Of<'expression'>, raw: string): Verdict => {
   if (raw.includes('=')) return { status: 'unreadable', say: 'Write only the expression, without an equals sign.' }
-  const node = parse(raw)
   const target = parse(p.answer)
   const expected = variables(target)
+  const node = parse(fold(raw, expected))
   const stray = [...variables(node)].filter((v) => !expected.has(v))
   if (stray.length && expected.size)
     return wrong('variables', `The letter \`${stray[0]}\` has no meaning in this problem. Use ${[...expected].map((v) => `\`${v}\``).join(', ')}.`)
@@ -81,6 +107,8 @@ const expression = (p: Of<'expression'>, raw: string): Verdict => {
       return { status: 'almost', say: 'Your expression is equivalent. Now simplify it: remove the parentheses and combine like terms.' }
     if (p.form === 'factored' && !isFactored(node))
       return { status: 'almost', say: 'Your expression is equivalent. Now write it as a product with one pair of parentheses.' }
+    if (p.form === 'factored' && !isFullyFactored(node))
+      return { status: 'almost', say: 'Your product is equivalent. But the terms inside the parentheses still have a common factor. Take it out too.' }
     return ok('Correct. Your expression is equivalent for every allowed value.')
   }
   const known = matching(p.mistakes, (w) => equivalent(node, parse(w)))
@@ -99,7 +127,7 @@ const model = (p: Of<'model'>, a: Answer): Verdict => {
   if (a.choice === undefined) return { status: 'unreadable', say: 'First choose what `x` stands for.' }
   const option = p.options[a.choice]!
   if (!option.equation) return wrong('variables', option.say ?? 'A variable must stand for a number: a measurable quantity with a unit.')
-  const mine = parseEquation(a.text)
+  const mine = parseEquation(fold(a.text, ['x']))
   const names = new Set([...variables(mine.left), ...variables(mine.right)])
   if (names.size !== 1 || !names.has('x'))
     return wrong('variables', 'Use only the letter `x`. Describe the other quantities with `x`.')
@@ -125,7 +153,7 @@ const system = (p: Of<'system'>, raw: string): Verdict => {
   const names = Object.keys(p.unknowns)
   const lines = raw.split(/[\n;]/).map((s) => s.trim()).filter(Boolean)
   if (!lines.length) return { status: 'unreadable', say: 'Write one equation on each line.' }
-  const mine = lines.map(parseEquation)
+  const mine = lines.map((l) => parseEquation(fold(l, names)))
   const stray = mine.flatMap((e) => [...variables(e.left), ...variables(e.right)]).find((v) => !names.includes(v))
   if (stray) return wrong('variables', `The letter \`${stray}\` has no meaning here. Use ${names.map((n) => `\`${n}\``).join(', ')}.`)
   const truth = solveSystem(p.equations.map(parseEquation), names)!
@@ -140,7 +168,9 @@ const system = (p: Of<'system'>, raw: string): Verdict => {
   const invented = mine.findIndex((e) => !sums.some((s) => Q.eq(s, constantTerm(e))))
   if (invented >= 0)
     return { status: 'almost', say: `Line ${invented + 1} is true for the solution, but its number does not come from the text. State a relationship that the text gives.` }
-  if (!solveSystem(mine, names))
+  // The learner may describe a quantity with the other letters instead of its own letter.
+  const used = names.filter((n) => mine.some((e) => variables(e.left).has(n) || variables(e.right).has(n)))
+  if (!solveSystem(mine, used))
     return wrong('relationships', 'Every line is true, but the lines do not yet fix all the quantities. One relationship from the text is missing.')
   return ok('Correct. Together, your equations state every relationship.')
 }
@@ -240,6 +270,7 @@ export const grade = (part: Part, a: Answer): Verdict => {
     }
   } catch (e) {
     if (e instanceof MathSyntaxError) return { status: 'unreadable', say: e.message }
+    if (e instanceof Q.TooLarge) return { status: 'unreadable', say: 'This number or expression is too large to check. Write a smaller one.' }
     if (e instanceof RangeError) return { status: 'unreadable', say: 'This expression divides by zero, so it has no value.' }
     throw e
   }

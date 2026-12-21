@@ -32,6 +32,7 @@ const joinKeys = (a: string, b: string): string => {
 }
 
 const mulPoly = (a: Poly, b: Poly): Poly => {
+  if (a.size * b.size > 2000) throw new Q.TooLarge('Too many terms')
   let out: Poly = new Map()
   for (const [ka, va] of a) for (const [kb, vb] of b) out = addPoly(out, new Map([[joinKeys(ka, kb), Q.mul(va, vb)]]))
   return out
@@ -137,8 +138,9 @@ export const evaluate = (n: Node, at: Record<string, Rat>): Rat => {
     case 'group':
       return evaluate(n.a, at)
     case '^': {
+      const base = evaluate(n.a, at)
       let out = Q.ONE
-      for (let i = 0; i < n.b; i++) out = Q.mul(out, evaluate(n.a, at))
+      for (let i = 0; i < n.b; i++) out = Q.mul(out, base)
       return out
     }
     case '+':
@@ -193,6 +195,16 @@ export const isFactored = (n: Node): boolean => {
   const root = ungroup(n)
   if (root.t !== '*') return root.t === '^' && has(root.a, (m) => m.t === '+' || m.t === '-')
   return has(root, (m) => m.t === 'group' && ['+', '-'].includes(ungroup(m).t))
+}
+
+/** True when no whole number greater than 1 divides every term of a sum in the product. */
+export const isFullyFactored = (n: Node): boolean => {
+  const gcd = (a: bigint, b: bigint): bigint => (b ? gcd(b, a % b) : a < 0n ? -a : a)
+  return !has(ungroup(n), (m) => {
+    if (m.t !== 'group' || !['+', '-'].includes(ungroup(m).t)) return false
+    const values = [...toFraction(m).n.values()]
+    return values.every((v) => v.d === 1n) && values.reduce((g, v) => gcd(g, v.n), 0n) > 1n
+  })
 }
 
 /** An equation such as x = 20 states a result, not a model. */

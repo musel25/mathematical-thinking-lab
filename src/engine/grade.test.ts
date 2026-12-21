@@ -90,3 +90,42 @@ describe('other forms', () => {
     expect(g(p, '1,2,4')).toMatchObject({ say: expect.stringContaining('2') })
   })
 })
+
+describe('answers that a learner can write', () => {
+  const check = (id: string, part: number, text: string) => grade(exercise(id).parts[part]!, { text })
+  const count: Part = { kind: 'number', label: 'How many lights are there?', answer: '9' }
+  const km: Part = { kind: 'number', label: 'Remaining distance', answer: '32', unit: 'km' }
+  const area: Part = { kind: 'number', label: 'Area', answer: '280', units: ['m²'] }
+  it('accepts names of units, singular forms and x = value', () => {
+    for (const [p, text] of [[count, '9 lights'], [count, '9 light'], [count, 'x = 9'], [km, '32 kilometers'], [km, '32 km'], [area, '280 m²'], [area, '280 m2'], [area, '280 square meters']] as const)
+      expect(grade(p, { text }), text).toMatchObject({ status: 'correct' })
+  })
+  it('separates a wrong unit from an unknown word', () => {
+    expect(grade(km, { text: '32 cm' })).toMatchObject({ status: 'wrong', error: 'quantities' })
+    expect(grade(count, { text: '9 birds' })).toMatchObject({ status: 'unreadable' })
+  })
+  it('accepts a system with fewer letters', () => {
+    const { s, k, c, T } = exercise('mix.three#1').params as Record<string, number>
+    expect(s).toBeGreaterThan(0)
+    expect(check('mix.three#1', 0, `a+${k}a+(a+${k}a+${c})=${T}`)).toMatchObject({ status: 'correct' })
+    expect(check('mix.three#1', 0, `b=${k}a\na+b+(a+b+${c})=${T}`)).toMatchObject({ status: 'correct' })
+    expect(check('mix.three#1', 0, `a+b+(a+b+${c})=${T}`)).toMatchObject({ status: 'wrong' })
+  })
+  it('ignores the case of a letter when it is not ambiguous', () => {
+    expect(grade({ kind: 'expression', label: '', answer: '5x-3' }, { text: '5X-3' })).toMatchObject({ status: 'correct' })
+    expect(grade({ kind: 'expression', label: '', answer: 'S+s' }, { text: '2s' })).toMatchObject({ status: 'wrong' })
+  })
+  it('asks for the largest common factor', () => {
+    const p: Part = { kind: 'expression', label: '', answer: '6(3x+4)', form: 'factored' }
+    for (const text of ['2(9x+12)', '1(18x+24)']) expect(grade(p, { text }), text).toMatchObject({ status: 'almost' })
+    for (const text of ['6(3x+4)', '(4+3x)*6']) expect(grade(p, { text }), text).toMatchObject({ status: 'correct' })
+  })
+  it('refuses very large calculations quickly', () => {
+    const start = performance.now()
+    for (const text of ['(((((((9^8)^8)^8)^8)^8)^8)^8)^8', '(((((x+1)^8)^8)^8)^8)^8']) {
+      expect(grade({ kind: 'number', label: '', answer: '1' }, { text }).status).toBe('unreadable')
+      expect(grade({ kind: 'expression', label: '', answer: 'x' }, { text }).status).not.toBe('correct')
+    }
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+})

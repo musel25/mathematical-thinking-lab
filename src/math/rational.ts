@@ -10,10 +10,15 @@ const gcd = (a: bigint, b: bigint): bigint => {
   return x
 }
 
+/** Stops calculations that would freeze the page. No exercise needs numbers with 200 digits. */
+export class TooLarge extends RangeError {}
+const LIMIT = 10n ** 200n
+
 export const rat = (n: bigint | number, d: bigint | number = 1n): Rat => {
   let [a, b] = [BigInt(n), BigInt(d)]
   if (b === 0n) throw new RangeError('Division by zero')
   if (b < 0n) [a, b] = [-a, -b]
+  if (a > LIMIT || a < -LIMIT || b > LIMIT) throw new TooLarge('Number too large')
   const g = gcd(a, b) || 1n
   return { n: a / g, d: b / g }
 }
