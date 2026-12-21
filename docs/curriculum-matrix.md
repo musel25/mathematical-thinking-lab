@@ -19,8 +19,8 @@ Stage 1: Foundations of mathematical thinking. See a situation as quantities wit
 | --- | --- | --- | --- | --- |
 | `pw` | Relate parts and a whole | – | FAN-Math 3 3 *Part-Whole Model: Four Operations*; Gelfand–Shen 2 *Exchange of terms in addition*; AoPS Prealgebra 1.2 *Addition* | 3 |
 | `cmp` | Compare by difference | `pw` | FAN-Math 3 1 *Comparison Model: Addition and Subtraction*; AoPS Prealgebra 1.5 *Subtraction* | 3 |
-| `sd` | Find two quantities from a sum and a difference | `cmp` | FAN-Math 3 1 *Comparison Model: Addition and Subtraction*; FAN-Math 3 4 *Comparison Model: Four Operations*; AoPS Prealgebra 5.4 *Word Problems* | 4 |
-| `chg` | Follow a quantity through changes | `pw` | FAN-Math 3 3 *Part-Whole Model: Four Operations*; AoPS Prealgebra 15.4 *Work Backwards* | 2 |
+| `sd` | Find two quantities from a sum and a difference | `cmp` | FAN-Math 3 1 *Comparison Model: Addition and Subtraction*; FAN-Math 3 4 *Comparison Model: Four Operations*; AoPS Prealgebra 5.4 *Word Problems* | 5 |
+| `chg` | Follow a quantity through changes | `pw` | FAN-Math 3 3 *Part-Whole Model: Four Operations*; AoPS Prealgebra 15.4 *Work Backwards* | 3 |
 | `rel` | Separate useful, useless and missing information | `pw` | FAN-Math 3 7 *Simplify the Problem*; OpenStax 3.1 *Use a Problem-Solving Strategy* | 3 |
 | `list` | List possibilities systematically | `pw` | FAN-Math 3 5 *Make a Systematic List*; AoPS Prealgebra 15.2 *Make a List* | 2 |
 
@@ -33,7 +33,7 @@ Stage 1: Foundations of mathematical thinking. Distinguish “more than” from 
 | `grp` | Give division its two meanings | `pw` | FAN-Math 3 2 *Comparison Model: Multiplication and Division*; AoPS Prealgebra 1.7 *Division*; Gelfand–Shen 5 *The multiplication table and the multiplication algorithm* | 2 |
 | `tim` | Compare by a factor | `grp` `cmp` | FAN-Math 3 2 *Comparison Model: Multiplication and Division*; AoPS Prealgebra 1.3 *Multiplication* | 2 |
 | `tot` | Split a total into equal units | `tim` | FAN-Math 3 2 *Comparison Model: Multiplication and Division*; FAN-Math 3 4 *Comparison Model: Four Operations*; AoPS Prealgebra 5.4 *Word Problems* | 6 |
-| `avm` | Tell additive from multiplicative structure | `tot` `sd` | FAN-Math 3 1 *Comparison Model: Addition and Subtraction*; FAN-Math 3 2 *Comparison Model: Multiplication and Division*; FAN-Math 3 4 *Comparison Model: Four Operations* | 5 |
+| `avm` | Tell additive from multiplicative structure | `tot` `sd` | FAN-Math 3 1 *Comparison Model: Addition and Subtraction*; FAN-Math 3 2 *Comparison Model: Multiplication and Division*; FAN-Math 3 4 *Comparison Model: Four Operations* | 6 |
 | `mix` | Combine a factor and a difference | `avm` | FAN-Math 3 4 *Comparison Model: Four Operations*; AoPS Prealgebra 5.4 *Word Problems* | 3 |
 | `gap` | Count groups, gaps and remainders | `grp` | FAN-Math 3 8 *Draw a Diagram*; Gelfand–Shen 6 *The division algorithm*; AoPS Prealgebra 15.3 *Draw a Picture* | 4 |
 

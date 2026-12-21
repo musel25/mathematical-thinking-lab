@@ -64,7 +64,7 @@ export const module2: Template[] = [
         { when: String(L - k), error: 'relationships', say: `You subtracted ${k}. “${times(k)}” compares by a factor, not by a difference.` },
       ], check: { expr: `${k}*x`, equals: String(L), say: `If the smaller amount is {v}, ${times(k)} that is {r}. The text says ${L}.` } })],
       hints: ['Which of the two amounts is larger?', `The larger amount contains the smaller one ${k} times.`, `Draw the smaller amount as one unit. Draw the larger one with ${k} equal units.`, `${k} units are worth ${L}.`, `One unit is \`${L} \\div ${k}\`.`],
-      hintVisual: bars([['larger', ...units(k, '?')], ['smaller', unit('?')]], String(L)),
+      hintVisual: bars([[`larger: ${L}`, ...units(k, '?')], ['smaller', unit('?')]], undefined, `The ${k} units of the larger bar are ${L} ${c.u}. The smaller bar is not part of the ${L}.`),
       solution: [`The larger amount is ${k} equal units. Together these units are worth ${L}.`, `One unit: \`${L} \\div ${k} = ${s}\`.`, `Look back: \`${k} \\cdot ${s} = ${L}\`.`],
     }
   }),
@@ -164,10 +164,10 @@ export const module2: Template[] = [
   }),
 
   family('tot.general', 8, ['generalisation', 'symbolic'], () => ({
-    context: 'Any total, any factor', params: {}, domain: '`T > 0` and `k > 0`.',
-    prompt: 'Two objects cost `T` together. One costs `k` times as much as the other. Find a formula for the cheaper price, and justify it.',
+    context: 'Any total, any factor', params: {}, domain: '`T > 0` and `k ≥ 1`. For a smaller `k`, `x` is the more expensive object.',
+    prompt: 'Two objects cost `T` together. One costs `k` times as much as the other, and `k` is at least 1. Find a formula for the cheaper price, and justify it.',
     parts: [
-      expr('Cheaper price (assume that `k` is greater than 1)', 'T/(k+1)', { mistakes: [
+      expr('Cheaper price', 'T/(k+1)', { mistakes: [
         { when: 'T/k', error: 'generalisation', say: 'Test it: with `T = 80` and `k = 3` the units are 1 and 3. How many units does the total contain?' },
         { when: 'T/k+1', error: 'symbols', say: 'Only `k` is in the denominator here. The whole sum `k + 1` must divide `T`. Use parentheses.' },
         { when: 'k*T/(k+1)', error: 'understanding', say: 'This is the more expensive object.' }] }),
@@ -175,7 +175,7 @@ export const module2: Template[] = [
     ],
     hints: ['Solve it first with `T = 80` and `k = 3`. Then with `T = 80` and `k = 4`.', 'What stays the same in your calculations? What changes?', 'Draw 1 unit and `k` units.', 'The total contains `1 + k` units.', '`(1 + k)x = T`'],
     hintVisual: bars([['cheaper', unit('x')], ['other', unit('x'), unit('x'), ghost(2, '…'), unit('x')]], 'T'),
-    solution: ['Let `x` be the cheaper price. Then `x + kx = T`.', 'By the distributive law, `(1 + k)x = T`.', 'Divide by `k + 1`, which is not zero because `k > 0`: `x = \\frac{T}{k + 1}`.', 'Test: `T = 80` and `k = 3` give 20. The other price is 60, and `20 + 60 = 80`.'],
+    solution: ['Let `x` be the cheaper price. Then `x + kx = T`.', 'By the distributive law, `(1 + k)x = T`.', 'Divide by `k + 1`, which is not zero because `k ≥ 1`: `x = \\frac{T}{k + 1}`.', 'Test: `T = 80` and `k = 3` give 20. The other price is 60, and `20 + 60 = 80`.'],
   }), { follow: 'gen.share', heuristics: ['Test a small case', 'Generalize a solved case'] }),
 
   family('avm.sort', 5, ['translation'], (r) => {
@@ -251,6 +251,24 @@ export const module2: Template[] = [
     }
   }),
 
+  family('avm.general', 8, ['generalisation', 'translation', 'transfer'], (r) => {
+    const n = r.int(3, 12), T = (n + 1) * n * r.int(2, 4) * 2
+    const c = r.pick([{ ctx: 'One number, two roles', a: 'a tool', b: 'its case', B: 'case' }, { ctx: 'A phone and a cable', a: 'a phone', b: 'its cable', B: 'cable' }, { ctx: 'A lamp and a bulb', a: 'a lamp', b: 'its bulb', B: 'bulb' }])
+    return {
+      context: c.ctx, params: { n, T }, domain: `\`T > ${n}\`, in dollars.`,
+      prompt: `Together, ${c.a} and ${c.b} cost \`T\` dollars.\n\n**Shop A:** the larger price is **$${n} more** than the smaller one.\n\n**Shop B:** the larger price is **${n} times** the smaller one.\n\nThe total and the number ${n} are the same in both shops.`,
+      parts: [
+        expr(`Price of the ${c.B} in shop A`, `(T-${n})/2`, { mistakes: [{ when: `T-${n}`, error: 'relationships', say: `Without the extra $${n}, two equal prices remain. This is both of them together.` }, { when: `T/2-${n}`, error: 'symbols', say: `Remove the extra $${n} from the total first. Then divide into two equal prices.` }, { when: `T/${n + 1}`, error: 'relationships', say: `This uses ${n} as a number of copies. In shop A it is an amount of dollars.` }] }),
+        expr(`Price of the ${c.B} in shop B`, `T/${n + 1}`, { mistakes: [{ when: `T/${n}`, error: 'quantities', say: `The total contains ${n} copies and one more: the smaller price itself.` }, { when: `(T-${n})/2`, error: 'relationships', say: `This uses ${n} as an amount of dollars. In shop B it counts copies.` }] }),
+        { kind: 'choice', label: `\`T\` becomes twice as large, and ${n} does not change. In which shop does the smaller price also become exactly twice as large?`, options: [
+          { text: 'In both shops.', error: 'generalisation', say: `Test it with T = ${T} and T = ${2 * T}. In shop A, the extra piece does not grow with the total.` },
+          { text: 'Only in shop A.', error: 'relationships', say: `In shop A the extra piece stays $${n}. So the equal parts receive more than twice as much.` },
+          { text: 'Only in shop B.', correct: true, say: `Correct. In shop B the total is ${n + 1} equal units, so every unit grows with the total. In shop A, a fixed piece does not grow.` }] }],
+      hints: [`Ask “${n} what?” for each shop.`, `In shop A, ${n} is one extra piece. In shop B, ${n} is a number of copies.`, 'Draw both shops with bars of the same total length.', `Shop A: two equal pieces and $${n}. Shop B: ${n + 1} equal pieces.`, `Try the total $${T} in both shops. Then write the same steps with \`T\`.`],
+      solution: [`Shop A: \`x + (x + ${n}) = T\`, so \`x = \\frac{T - ${n}}{2}\`.`, `Shop B: \`x + ${n}x = T\`, so \`x = \\frac{T}{${n + 1}}\`.`, `For \`T = ${T}\`: \`${(T - n) / 2}\` and \`${T / (n + 1)}\`. The number ${n} is the same. Its role is different.`],
+    }
+  }, { heuristics: ['Compare two structures', 'Generalize a solved case'] }),
+
   family('mix.plus', 6, ['formulation', 'independent'], (r) => {
     const k = r.int(2, 5), c = r.int(3, 18), s = r.int(8, 30), T = (k + 1) * s + c
     const w = r.pick([
@@ -316,7 +334,7 @@ export const module2: Template[] = [
     const s = r.int(6, 14), q = r.int(5, 12), m = r.int(1, s - 1), T = s * q + m
     return {
       context: 'One division, three questions', params: { s, q, m, T }, domain: WHOLE,
-      prompt: `A courier must move ${T} sample boxes. A van holds ${s} boxes.`,
+      prompt: `A courier must move ${T} sample boxes. A van holds ${s} boxes. The courier fills the van before each trip while enough boxes remain.`,
       parts: [
         num('How many trips are necessary to move all the boxes?', q + 1, { units: ['trips'], mistakes: [{ when: String(q), error: 'understanding', say: `After ${q} trips, ${m} ${m === 1 ? 'box remains' : 'boxes remain'} on the floor.` }] }),
         num('How many trips use a completely full van?', q, { units: ['trips'], mistakes: [{ when: String(q + 1), error: 'understanding', say: 'The last van is not full.' }] }),

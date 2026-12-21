@@ -68,7 +68,7 @@ export const module3: Template[] = [
         { when: `${a + c}x${s}${a * b}`, error: 'symbols', say: `\`${a} \\cdot ${c}x\` is ${a} groups of \`${c}x\`. Multiply the numbers.` },
         ...(minus ? [{ when: `${a * c}x+${a * b}`, error: 'symbols' as const, say: 'The second term is subtracted. Keep its sign.' }] : [])] })],
       hints: [`What does the ${a} in front of the parentheses mean?`, `There are ${a} copies of everything inside.`, `Draw a rectangle with side ${a}, cut into two parts.`, `\`${a} \\cdot ${c}x\` and \`${a} \\cdot ${b}\``, `\`${a} \\cdot ${c}x = ${a * c}x\``],
-      hintVisual: { kind: 'area', side: String(a), widths: [{ label: `${c}x`, w: 4, product: '?' }, { label: String(b), w: 2, product: '?' }] },
+      hintVisual: { kind: 'area', side: String(a), widths: [{ label: `${c}x`, w: 4, tone: 'unit', product: '?' }, { label: String(b), w: 2, product: '?' }] },
       solution: [`Multiply each term by ${a}: \`${a} \\cdot ${c}x = ${a * c}x\` and \`${a} \\cdot ${b} = ${a * b}\`.`, `\`${a}(${c}x ${s} ${b}) = ${a * c}x ${s} ${a * b}\``, `Test with \`x = 10\`: both sides give ${a * (10 * c + (minus ? -b : b))}.`],
     }
   }),
@@ -81,7 +81,7 @@ export const module3: Template[] = [
         num('Largest common factor', g, { mistakes: [{ when: String(g * Math.min(p, q)), error: 'symbols', say: 'This number must divide both coefficients.' }] }),
         expr('Factored form', `${g}(${p}x+${q})`, { form: 'factored', mistakes: [{ when: `${g}(${p}x+${g * q})`, error: 'symbols', say: `You took ${g} out of the first term only. Expand your answer and compare.` }] })],
       hints: ['Which numbers divide both coefficients?', 'This is the distributive law, read from right to left.', `Imagine two rectangles with areas \`${g * p}x\` and ${g * q}. Which side can they share?`, 'Write each term as a product. Both products must start with the same whole number.', `Test 2, 3, 4, … Keep the largest number that divides ${g * p} and ${g * q}.`],
-      hintVisual: { kind: 'area', side: '?', widths: [{ label: '?', w: 4, product: `${g * p}x` }, { label: '?', w: 2, product: String(g * q) }] },
+      hintVisual: { kind: 'area', side: '?', widths: [{ label: '?', w: 4, tone: 'unit', product: `${g * p}x` }, { label: '?', w: 2, product: String(g * q) }] },
       solution: [`Both terms contain the factor ${g}.`, `\`${g * p}x + ${g * q} = ${g}(${p === 1 ? '' : p}x + ${q})\`.`, 'Verify: expand the product and compare with the start.'],
     }
   }),

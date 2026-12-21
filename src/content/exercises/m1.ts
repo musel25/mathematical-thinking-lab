@@ -133,7 +133,7 @@ export const module1: Template[] = [
         { label: c.B, units: 1, extra: d, why: `This amount equals the smaller amount plus ${d}. Repeat the same unit once, then add the extra. Two units would say “twice as many”.` },
       ] }],
       hints: ['Which amount is smaller?', 'The larger amount contains the smaller amount, and something extra.', 'Give the first bar one unit. The second bar starts with an equal unit.', `The extra piece is worth ${d}.`, 'First bar: 1 unit and 0 extra.'],
-      solution: [`The smaller amount is one unit.`, `The larger amount is one equal unit and an extra piece of ${d}.`, 'A difference is always an extra piece. It is never an additional unit.'],
+      solution: [`The smaller amount is one unit.`, `The larger amount is one equal unit and an extra piece of ${d}.`, 'The picture shows the difference as an extra piece. Its length does not depend on the unit.'],
     }
   }),
 
@@ -214,6 +214,19 @@ export const module1: Template[] = [
     }
   }),
 
+  family('sd.symbols', 4, ['symbolic'], (r) => {
+    const x = r.int(4, 40), d = r.int(3, 25), T = 2 * x + d
+    return {
+      context: 'Symbols only', params: { x, d, T }, domain: 'Any number.', prompt: `Solve without a story.\n\n\`x + (x + ${d}) = ${T}\``,
+      parts: [
+        expr('Write the left side with one term in `x`', `2x+${d}`, { form: 'simplified', mistakes: [{ when: `2x+${2 * d}`, error: 'symbols', say: `The block \`x + ${d}\` appears once. So ${d} appears once.` }, { when: `x^2+${d}`, error: 'symbols', say: '`x + x` is two copies of `x`. The expression `x^2` is `x` times `x`.' }] }),
+        num('`x =`', x, { mistakes: [{ when: `${T}/2`, error: 'symbols', say: `Remove ${d} from both sides before you divide by 2.` }, { when: `(${T}+${d})/2`, error: 'symbols', say: `You added ${d}. To undo “+ ${d}”, subtract it from both sides.` }, { when: String(T - d), error: 'understanding', say: 'This is the value of two `x`.' }], check: { expr: `x+x+${d}`, equals: String(T), say: `With {v}, the left side is {r}. The right side is ${T}.` } })],
+      hints: ['How many times does `x` appear on the left side?', 'The parentheses only group an addition here. You can remove them.', 'Draw two equal bars, and one extra piece on the second bar.', `The extra piece is ${d}. Remove it from both sides.`, 'Two equal bars remain. Divide both sides by 2.'],
+      hintVisual: bars([['x', unit('x', 4)], [`x + ${d}`, unit('x', 4), extra(1.5, String(d))]], String(T)),
+      solution: [`\`2x + ${d} = ${T}\``, `Subtract ${d} from both sides: \`2x = ${T - d}\`.`, `Divide both sides by 2: \`x = ${x}\`.`, `Check: \`${x} + ${x + d} = ${T}\`.`],
+    }
+  }),
+
   family('sd.general', 8, ['generalisation', 'symbolic'], () => ({
     context: 'Every sum and difference', params: {}, domain: '`S ≥ D ≥ 0`.',
     prompt: 'Two amounts have the sum `S` and the difference `D`. Find an expression for the smaller amount that works for every `S` and `D`. Then find the larger amount.',
@@ -262,6 +275,18 @@ export const module1: Template[] = [
       solution: [`The story is \`? + ${a} - ${b} = ${e}\`.`, `Go back from the end. Undo “− ${b}”: \`${e} + ${b} = ${e + b}\`.`, `Undo “+ ${a}”: \`${e + b} - ${a} = ${s}\`.`, `Look back: \`${s} + ${a} - ${b} = ${e}\`.`],
     }
   }, { heuristics: ['Work backward'] }),
+
+  family('chg.symbols', 4, ['symbolic', 'generalisation'], (r) => {
+    const x = r.int(10, 60), a = r.int(5, 30), b = r.int(3, 25), e = x + a - b
+    return {
+      context: 'Symbols only', params: { x, a, b, e }, domain: 'Any number.', prompt: `First solve \`x + ${a} - ${b} = ${e}\`. Then solve the same chain with letters: \`x + a - b = e\`.`,
+      parts: [
+        num('Value of `x`', x, { mistakes: [{ when: String(e + a - b), error: 'understanding', say: 'You repeated the changes. Undo them from the end.' }, { when: String(e - a - b), error: 'symbols', say: `The opposite of “− ${b}” is “+ ${b}”.` }], check: { expr: `x+${a}-${b}`, equals: String(e), say: `With {v}, the left side is {r}. It must be ${e}.` } }),
+        expr('`x` in terms of `a`, `b` and `e`', 'e+b-a', { mistakes: [{ when: 'e+a-b', error: 'understanding', say: 'This repeats the changes. Undo each one with its opposite.' }, { when: 'e-a-b', error: 'symbols', say: 'The amount `b` was removed. To undo this, add it.' }] })],
+      hints: ['Which change happened last?', 'Each change has an opposite change.', 'Write the chain with arrows from left to right. Then draw the arrows back.', `First undo “− ${b}”.`, 'After that, undo the addition. Do exactly the same steps with the letters.'],
+      solution: [`Undo the subtraction: \`${e} + ${b} = ${e + b}\`. Undo the addition: \`${e + b} - ${a} = ${x}\`.`, 'With letters: `x = e + b - a`.', 'The letters keep the steps visible. The numbers hide them in a result.'],
+    }
+  }),
 
   family('chg.transfer', 6, ['independent', 'visual', 'transfer'], (r) => {
     const t = r.int(6, 25), b = r.int(20, 60), a = b + 2 * t

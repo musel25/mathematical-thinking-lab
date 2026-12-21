@@ -48,7 +48,12 @@ export type Visual =
   | { kind: 'line'; min: number; max: number; marks: { at: number; label: string }[]; jumps?: { from: number; to: number; label: string }[]; caption?: string }
   | { kind: 'balance'; left: string[]; right: string[]; caption?: string }
   | { kind: 'table'; head: string[]; rows: string[][]; caption?: string }
-  | { kind: 'area'; side: string; widths: { label: string; w: number; product: string }[]; caption?: string }
+  /** Rows of objects next to the same objects after a quarter turn. */
+  | { kind: 'array'; rows: number; cols: number; caption?: string }
+  /** The two versions of the bat-and-ball problem, drawn to scale with the same total. */
+  | { kind: 'twins'; caption?: string }
+  /** With `ratio` (length divided by height), the rectangle is drawn to scale. */
+  | { kind: 'area'; ratio?: number; side: string; widths: { label: string; w: number; product: string; tone?: Tone }[]; caption?: string }
 
 export interface Mistake {
   /** Matched by mathematical equivalence, never by spelling. */
@@ -145,7 +150,7 @@ export type LessonPart = keyof typeof LESSON_PARTS
 export interface LessonBlock {
   part: LessonPart
   body?: string
-  visual?: Visual
+  visual?: Visual | Visual[]
   /** Open question. The learner writes first and compares second. */
   ask?: { question: string; compare: string }
   /** Revealed one at a time. */
