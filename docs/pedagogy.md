@@ -43,9 +43,10 @@ The platform goes up one family after an unaided success. After two failures in 
 
 1. A wrong answer gets a comment about the error. It never gets the solution.
 2. Five hints go from general to specific: orienting question, relationship, partial picture, start of the model, first step.
-3. The full reasoning becomes available after five hints or three wrong answers.
+3. The full reasoning becomes available after five hints or three checks with an error.
 4. After the full reasoning, the platform gives a new problem with the same structure.
 5. An answer that the platform cannot read is not an error. The learner corrects the notation without a penalty.
+6. Unfinished work is saved with its errors and hints. A reload does not remove them.
 
 A problem with help counts as practice. It does not count as evidence of mastery.
 
@@ -55,7 +56,7 @@ Understanding, quantities, relationships, variables, equation, symbols, calculat
 
 ## Evidence and mastery
 
-Only the first attempt at a new problem is evidence. A module is mastered when all six criteria are met:
+Only the first attempt at a new problem is evidence. A few problems have only one version. They can return and count again after 3 days, if the learner did not solve them without help. A module is mastered when all six criteria are met:
 
 1. At least 85% without help in **every** micro-skill, in the last 8 new problems, with 4 or more problems from 2 or more families.
 2. An explanation of why a procedure works.
@@ -66,7 +67,7 @@ Only the first attempt at a new problem is evidence. A module is mastered when a
 
 The learner can change the thresholds in Settings. The number 85% is a starting value, not a scientific constant.
 
-The learner assesses explanations with a list of criteria and an example. The platform cannot judge a proof. It says so on the page.
+The learner assesses explanations with a list of criteria. An example appears when the other parts of the problem are complete. The platform cannot judge a proof. It says so on the page.
 
 The ten competencies have separate values. The platform shows a value only after 4 problems. It makes no claim about olympiad ability.
 

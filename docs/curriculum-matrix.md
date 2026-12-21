@@ -48,7 +48,7 @@ Stage 1: Foundations of mathematical thinking. Use structure to transform calcul
 | `inv` | Undo operations | `chg` `grp` | AoPS Prealgebra 1.5 *Subtraction*; AoPS Prealgebra 1.7 *Division*; AoPS Prealgebra 15.4 *Work Backwards* | 3 |
 | `bal` | Keep an equality balanced | `inv` | AoPS Prealgebra 5.2 *Solving Linear Equations I*; Gelfand–Shen 46 *Equations*; OpenStax 2.1 *Subtraction and Addition Properties of Equality*; OpenStax 2.2 *Division and Multiplication Properties of Equality* | 3 |
 | `eqv` | Control order with parentheses | `ord` | Gelfand–Shen 10 *The use of parentheses*; AoPS Prealgebra 1.1 *Why Start with Arithmetic?*; OpenStax 1.2 *Use the Language of Algebra* | 2 |
-| `ctr` | Refute a false rule with a counterexample | `dis` `eqv` | Gelfand–Shen 8 *The commutative law*; Gelfand–Shen 11 *The distributive law*; Gelfand–Shen 62 *How to confuse students on an exam* | 2 |
+| `ctr` | Refute a false rule with a counterexample | `dis` `eqv` | Gelfand–Shen 8 *The commutative law*; Gelfand–Shen 11 *The distributive law*; Gelfand–Shen 62 *How to confuse students on an exam* | 3 |
 
 ## 4. Unknowns and mathematical language
 
