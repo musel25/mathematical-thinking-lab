@@ -1,4 +1,7 @@
-import type { Competency, ErrorKind, Level, Part } from '../content/types'
+import { LESSONS } from '../content/lessons'
+import { exercise } from '../content/registry'
+import { type Competency, ERRORS, type ErrorKind, type Level, type Part } from '../content/types'
+import type { Answer } from './grade'
 
 export type Mode = 'diagnostic' | 'lesson' | 'practice' | 'review' | 'mixed' | 'assessment' | 'challenge'
 
@@ -21,6 +24,17 @@ export interface Attempt {
   hints: number
   solutionShown: boolean
   parts: PartResult[]
+}
+
+/** An exercise that the learner started and did not finish. Its errors and hints still count. */
+export interface OpenWork {
+  answers: Answer[]
+  closed: boolean[]
+  hints: number
+  /** Number of checks with at least one error. */
+  misses: number
+  parts: PartResult[]
+  ms: number
 }
 
 export interface Settings {
@@ -51,12 +65,13 @@ export interface State {
   diagnostic: 'none' | 'open' | 'done'
   assessments: Record<number, string[]>
   session: Session | null
+  open: Record<string, OpenWork>
   settings: Settings
 }
 
 export const DEFAULT_SETTINGS: Settings = { accuracy: 0.85, minItems: 4, retentionDays: 3, intervals: [1, 3, 7, 14, 30], minutes: 60 }
 export const initialState = (): State => ({
-  version: 1, attempts: [], lessons: {}, reflections: [], diagnostic: 'none', assessments: {}, session: null, settings: { ...DEFAULT_SETTINGS },
+  version: 1, attempts: [], lessons: {}, reflections: [], diagnostic: 'none', assessments: {}, session: null, open: {}, settings: { ...DEFAULT_SETTINGS },
 })
 
 export const unaided = (a: Attempt) => a.hints === 0 && !a.solutionShown && a.parts.length > 0 && a.parts.every((p) => p.first)
@@ -73,19 +88,39 @@ export const readState = (raw: unknown, knows: (exercise: string) => boolean): S
   const st = raw.settings as Partial<Settings>
   const within = (v: unknown, lo: number, hi: number, fallback: number) => (typeof v === 'number' && v >= lo && v <= hi ? v : fallback)
   const intervals = Array.isArray(st.intervals) && st.intervals.length === 5 && st.intervals.every((n, i, xs) => Number.isInteger(n) && n > (xs[i - 1] ?? 0)) ? st.intervals : base.settings.intervals
-  const attempts = raw.attempts.filter((a): a is Attempt =>
-    isObject(a) && typeof a.exercise === 'string' && typeof a.at === 'number' && typeof a.skill === 'string' && Array.isArray(a.competencies) &&
-    Array.isArray(a.parts) && a.parts.every((p) => isObject(p) && Array.isArray(p.errors)) && knows(a.exercise))
+  const known = (id: unknown): id is string => typeof id === 'string' && knows(id)
+  const goodParts = (parts: unknown): parts is PartResult[] =>
+    Array.isArray(parts) && parts.every((p) => isObject(p) && Array.isArray(p.errors) && p.errors.every((e) => isObject(e) && String(e.error) in ERRORS && typeof e.given === 'string' && typeof e.say === 'string'))
+  const attempts = raw.attempts
+    .filter((a): a is Attempt => isObject(a) && known(a.exercise) && Number.isFinite(a.at) && goodParts(a.parts))
+    .map((a): Attempt => {
+      // The exercise family is the reliable source for these fields.
+      const { skill, level, competencies } = exercise(a.exercise)
+      return { ...a, skill, level, competencies, ms: Number.isFinite(a.ms) ? a.ms : 0, hints: Number.isFinite(a.hints) ? a.hints : 0 }
+    })
+  const lessons = Object.fromEntries(Object.entries(raw.lessons).flatMap(([id, p]) => {
+    const l = LESSONS.find((x) => x.id === id)
+    if (!l || !isObject(p) || !Number.isInteger(p.block)) return []
+    const notes = isObject(p.notes) ? Object.entries(p.notes).filter(([k, v]) => typeof v === 'string' && (!k.endsWith(':exercises') || v.split(' ').every(known))) : []
+    return [[id, { block: Math.min(Math.max(p.block as number, 0), l.blocks.length - 1), done: p.done === true, notes: Object.fromEntries(notes) }]]
+  })) as State['lessons']
+  const open = Object.fromEntries(Object.entries(isObject(raw.open) ? raw.open : {}).filter(([id, w]) => {
+    if (!known(id) || !isObject(w) || !goodParts(w.parts)) return false
+    const n = exercise(id).parts.length
+    return w.parts.length === n && [w.answers, w.closed].every((x) => Array.isArray(x) && x.length === n) && (w.answers as unknown[]).every((x) => isObject(x) && typeof x.text === 'string') && [w.hints, w.misses, w.ms].every(Number.isFinite)
+  })) as State['open']
   const session = isObject(raw.session) ? (raw.session as unknown as Session) : null
-  const items = session && [session.retrieval, session.practice, session.mixed]
+  const goodSession = !!session && Number.isFinite(session.startedAt) && Array.isArray(session.done) && (session.lesson === null || LESSONS.some((l) => l.id === session.lesson)) &&
+    [session.retrieval, session.practice, session.mixed].every((x) => Array.isArray(x) && x.every((i: unknown) => isObject(i) && known(i.exercise)))
   return {
     version: 1,
     attempts: attempts.sort((a, b) => a.at - b.at),
-    lessons: raw.lessons as State['lessons'],
+    lessons,
     reflections: Array.isArray(raw.reflections) ? raw.reflections.filter((r) => isObject(r) && typeof r.text === 'string' && typeof r.at === 'number') as State['reflections'] : [],
     diagnostic: raw.diagnostic === 'open' || raw.diagnostic === 'done' ? raw.diagnostic : 'none',
     assessments: isObject(raw.assessments) ? Object.fromEntries(Object.entries(raw.assessments).filter(([, v]) => Array.isArray(v) && v.every((id) => typeof id === 'string' && knows(id)))) as State['assessments'] : {},
-    session: session && Array.isArray(session.done) && items!.every((x) => Array.isArray(x) && x.every((i) => knows(i.exercise))) ? session : null,
+    session: goodSession ? session : null,
+    open,
     settings: {
       accuracy: within(st.accuracy, 0.5, 1, base.settings.accuracy),
       minItems: within(st.minItems, 3, 12, base.settings.minItems),

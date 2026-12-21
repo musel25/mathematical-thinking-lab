@@ -1,15 +1,21 @@
 import { MODULES, SKILLS } from '../content/curriculum'
-import { template } from '../content/registry'
+import { isFixed, template } from '../content/registry'
 import { COMPETENCIES, type Competency, type ErrorKind } from '../content/types'
 import { type Attempt, type State, unaided } from './state'
 
 export const DAY = 86_400_000
 const familyOf = (a: Attempt) => a.exercise.split('#')[0]!
 
+/** A family with one instance can return after this delay. Otherwise one bad day would block a criterion forever. */
+export const RETRY = 3 * DAY
 /** Previously unseen exercises only: a repeated exercise is practice, not evidence. */
 const firstSights = (attempts: Attempt[]) => {
-  const seen = new Set<string>()
-  return attempts.filter((a) => !seen.has(a.exercise) && seen.add(a.exercise))
+  const last = new Map<string, number>()
+  return attempts.filter((a) => {
+    const before = last.get(a.exercise)
+    last.set(a.exercise, a.at)
+    return before === undefined || (isFixed(template(familyOf(a))) && a.at - before >= RETRY)
+  })
 }
 const cache = new WeakMap<Attempt[], Map<string, Attempt[]>>()
 const bySkill = (attempts: Attempt[]) => {

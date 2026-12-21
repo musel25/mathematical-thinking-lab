@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MODULES, moduleOf, SKILLS } from '../../content/curriculum'
 import { exercise, fresh } from '../../content/registry'
 import { demonstrated, moduleCriteria, skillReport } from '../../engine/mastery'
@@ -15,6 +15,8 @@ export const DiagnosticPage = () => {
   const asked = s.attempts.filter((a) => a.mode === 'diagnostic')
   const [id, setId] = useState(() => (s.diagnostic === 'done' ? null : nextDiagnostic(s)))
   const [started, setStarted] = useState(asked.length > 0)
+  // The learner can close the page between the last answer and the result.
+  useEffect(() => { if (!id && s.diagnostic !== 'done') update(() => ({ diagnostic: 'done' })) }, [id, s.diagnostic])
   if (s.diagnostic === 'done' || !id) return <DiagnosticResult attempts={asked} />
   if (!started)
     return (

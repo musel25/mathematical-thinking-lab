@@ -2,8 +2,11 @@ import { PILOT_SKILLS, SKILLS } from '../content/curriculum'
 import { LESSONS } from '../content/lessons'
 import { exercise, fresh, isFixed, TEMPLATES } from '../content/registry'
 import type { Competency, Lesson, Template } from '../content/types'
-import { DAY, demonstrated, evidence, review, skillReport, weakest } from './mastery'
+import { DAY, demonstrated, evidence, RETRY, review, skillReport, weakest } from './mastery'
 import { type Attempt, seen, type Session, type SessionItem, type State, unaided } from './state'
+
+/** Exercises that the learner finished or started. An assessment must not contain one that already has hints. */
+const touched = (s: State) => new Set([...seen(s), ...Object.keys(s.open)])
 
 /* ---------- Diagnostic ---------- */
 
@@ -21,7 +24,7 @@ export const nextDiagnostic = (s: State): string | null => {
   for (const group of DIAGNOSTIC) {
     const ask = short ? group.slice(0, 2) : group
     const open = ask.find((t) => !find(t))
-    if (open) return fresh(open, seen(s))
+    if (open) return fresh(open, touched(s))
     if (ask.filter((t) => unaided(find(t)!)).length <= 1) short = true
   }
   return null
@@ -36,9 +39,11 @@ const history = (s: State, id: string): Attempt[] => evidence(s, id.split('.')[0
  * Climbs the levels of a skill. It stays at a family until the learner succeeds without help.
  * After two failures it goes one family down. When all are passed, it rotates.
  */
-export const pickFamily = (s: State, skill: string, target: Competency | null = null, avoid: ReadonlySet<string> = new Set()): Template => {
-  const used = seen(s)
-  const usable = own(skill).filter((t) => !isFixed(t) || !used.has(`${t.id}#0`))
+export const pickFamily = (s: State, skill: string, target: Competency | null = null, avoid: ReadonlySet<string> = new Set(), now = Date.now()): Template => {
+  const usable = own(skill).filter((t) => {
+    const last = isFixed(t) && s.attempts.findLast((a) => a.exercise === `${t.id}#0`)
+    return !last || (!unaided(last) && now - last.at >= RETRY)
+  })
   const free = usable.filter((t) => !avoid.has(t.id))
   const pool = free.length ? free : usable
   const passed = (t: Template) => {
@@ -83,7 +88,8 @@ export const minutesFor = (s: State, level: number): number => {
 }
 
 export const buildSession = (s: State, now: number): Session => {
-  const used = new Set(seen(s))
+  const used = touched(s)
+  const planned = new Set<string>()
   const share = s.settings.minutes / 60
   const target = weakest(s)
   const fill = (skills: string[], minutes: number, mode: SessionItem['mode'], focus: Competency | null, rounds = 1): SessionItem[] => {
@@ -91,10 +97,11 @@ export const buildSession = (s: State, now: number): Session => {
     const families = new Set<string>()
     let left = minutes
     for (let i = 0; i < skills.length * rounds && left > 0; i++) {
-      const t = pickFamily(s, skills[i % skills.length]!, focus, families)
+      const t = pickFamily(s, skills[i % skills.length]!, focus, families, now)
       const id = fresh(t.id, used)
-      if (used.has(id)) continue
+      if (planned.has(id)) continue
       used.add(id)
+      planned.add(id)
       families.add(t.id)
       out.push({ exercise: id, mode })
       left -= minutesFor(s, t.level)
@@ -123,7 +130,7 @@ const hashDay = (k: string, now: number) => [...`${k}${Math.floor(now / DAY)}`].
 
 /** One demanding new exercise for each skill, one flawed solution and one nonroutine problem, in mixed order. */
 export const buildAssessment = (s: State, module: number): string[] => {
-  const used = seen(s)
+  const used = touched(s)
   const skills = PILOT_SKILLS.filter((k) => k.module === module).map((k) => k.id)
   const machine = (t: Template) => !isFixed(t) && !exercise(`${t.id}#1`).parts.some((p) => p.kind === 'explain')
   const main = skills.map((k) => own(k).filter(machine).at(-1)!).map((t) => t.id)

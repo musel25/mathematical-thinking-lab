@@ -50,6 +50,26 @@ test('the full reasoning comes after five hints and leads to an equivalent probl
   expect(await page.locator('.exercise .rich').first().innerText()).not.toBe(before)
 })
 
+test('a reload does not remove errors and hints', async ({ page }) => {
+  await page.goto('/#/practice/pw')
+  const e = await identify(page, 'pw.missing')
+  for (const wrong of ['1', '2']) {
+    await textbox(page.locator('.part')).fill(wrong)
+    await button(page, 'Check').click()
+    await expect(page.locator('.feedback.wrong')).toBeVisible()
+  }
+  await button(page, 'Give me a hint').click()
+  await page.reload()
+  await expect(page.locator('.hints > li')).toHaveCount(1)
+  await solve(page, e)
+  await button(page, 'Check').click()
+  await expect(page.locator('.feedback.correct')).toBeVisible()
+  await page.goto('/#/errors')
+  await expect(page.locator('.entry')).toHaveCount(2)
+  await page.goto('/#/practice/pw')
+  await expect(page.getByText('0% without help')).toBeVisible()
+})
+
 test('the diagnostic finds a starting point and survives a reload', async ({ page }) => {
   await page.goto('/')
   await axe(page)
@@ -109,6 +129,12 @@ test('an explanation is assessed by the learner with criteria', async ({ page })
   await page.goto('/#/challenges/gen.odd')
   const e = await identify(page, 'gen.odd')
   await expect(page.getByText('Generalize with letters')).toHaveCount(0)
+  // The example contains the answer to the first part, so it waits.
+  await page.locator('.part textarea').fill('I drew some squares and each border has the next odd number of tiles.')
+  await button(page, 'Check').click()
+  await expect(page.getByText('An example becomes available')).toBeVisible()
+  await expect(page.getByText('Compare with an example')).toHaveCount(0)
+  await page.reload()
   await solve(page, e)
   await button(page, 'Check').click()
   await expect(page.locator('.self-review')).toBeVisible()

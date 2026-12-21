@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { hasTemplate } from '../content/registry'
-import { type Attempt, initialState, readState, type State } from '../engine/state'
+import { type Attempt, initialState, type OpenWork, readState, type State } from '../engine/state'
 
 const KEY = 'math-thinking-lab'
 const knows = (id: string) => hasTemplate(id.split('#')[0]!)
@@ -37,7 +37,12 @@ export const update = (change: (s: State) => Partial<State>) => {
   emit()
 }
 export const getState = () => state
-export const record = (a: Attempt) => update((s) => ({ attempts: [...s.attempts, a] }))
+/** Keeps unfinished work, so that a reload does not remove errors and hints from the evidence. */
+export const keep = (id: string, w: OpenWork) => update((s) => ({ open: { ...s.open, [id]: w } }))
+export const record = (a: Attempt) => update((s) => {
+  const { [a.exercise]: _, ...open } = s.open
+  return { attempts: [...s.attempts, a], open }
+})
 export const importState = (text: string) => {
   const next = readState(JSON.parse(text), knows)
   problem = null

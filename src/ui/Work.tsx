@@ -8,7 +8,7 @@ import { evidence } from '../engine/mastery'
 import { type Mode, type PartResult, seen, unaided } from '../engine/state'
 import { parse, previewLatex, variables } from '../math/parser'
 import { Inline, Rich, Tex } from './Rich'
-import { getState, record } from './store'
+import { getState, keep, record } from './store'
 import { Visual } from './Visual'
 
 /* ---------- Inputs ---------- */
@@ -125,13 +125,13 @@ const Feedback = ({ v, id }: { v: Verdict | null; id: string }) => (
   </div>
 )
 
-const SelfReview = ({ part, missing, onDone }: { part: Extract<Part, { kind: 'explain' }>; missing: string[]; onDone: (met: number[]) => void }) => {
+const SelfReview = ({ part, missing, showExample, onDone }: { part: Extract<Part, { kind: 'explain' }>; missing: string[]; showExample: boolean; onDone: (met: number[]) => void }) => {
   const [met, setMet] = useState<number[]>([])
   return (
     <div className="self-review">
       {missing.length > 0 && <p>I did not find {missing.map((m) => `“${m}”`).join(' or ')} in your text. This is only a search for words, so decide for yourself.</p>}
       {part.criteria.map((c, i) => <label key={i} className="option"><input type="checkbox" checked={met.includes(i)} onChange={() => setMet(met.includes(i) ? met.filter((x) => x !== i) : [...met, i])} /><span><Inline>{c}</Inline></span></label>)}
-      <details><summary>Compare with an example</summary><Rich>{part.exemplar}</Rich></details>
+      {showExample ? <details><summary>Compare with an example</summary><Rich>{part.exemplar}</Rich></details> : <p className="meta">An example becomes available when the other parts are complete.</p>}
       <button type="button" className="primary" onClick={() => onDone(met)}>Save my assessment</button>
     </div>
   )
@@ -160,21 +160,25 @@ interface Props {
 const blank = (p: Part): PartResult => ({ kind: p.kind, first: false, solved: false, errors: [] })
 
 const Problem = ({ e, mode, exam, heading: Heading, footer }: { e: Exercise; mode: Mode; exam: boolean; heading: 'h2' | 'h3'; footer: (solutionShown: boolean) => ReactNode }) => {
-  const [answers, setAnswers] = useState<Answer[]>(() => e.parts.map(emptyAnswer))
+  const [saved] = useState(() => getState().open[e.id])
+  const [answers, setAnswers] = useState<Answer[]>(() => saved?.answers ?? e.parts.map(emptyAnswer))
   const [verdicts, setVerdicts] = useState<(Verdict | null)[]>(() => e.parts.map(() => null))
-  const [closed, setClosed] = useState<boolean[]>(() => e.parts.map(() => false))
-  const [hints, setHints] = useState(0)
+  const [closed, setClosed] = useState<boolean[]>(() => saved?.closed ?? e.parts.map(() => false))
+  const [hints, setHints] = useState(saved?.hints ?? 0)
+  const [misses, setMisses] = useState(saved?.misses ?? 0)
   const [shown, setShown] = useState(false)
   const [finished, setFinished] = useState(false)
   const [notice, setNotice] = useState('')
-  const results = useRef<PartResult[]>(e.parts.map(blank))
-  const started = useRef(Date.now())
+  const results = useRef<PartResult[]>(saved?.parts ?? e.parts.map(blank))
+  const started = useRef(Date.now() - (saved?.ms ?? 0))
   const uid = useId()
 
   const wins = evidence(getState(), e.skill).filter(unaided).length
   const guided = ['lesson', 'practice'].includes(mode) && wins < 4
   const hidden = ['mixed', 'assessment', 'challenge', 'diagnostic', 'review'].includes(mode) && !finished
-  const wrongs = results.current.reduce((n, r) => n + r.errors.length, 0)
+
+  const save = (now: { closed?: boolean[]; hints?: number; misses?: number }) =>
+    keep(e.id, { answers, closed, hints, misses, ...now, parts: results.current, ms: Date.now() - started.current })
 
   const finish = (solutionShown: boolean) => {
     setFinished(true)
@@ -207,9 +211,12 @@ const Problem = ({ e, mode, exam, heading: Heading, footer }: { e: Exercise; mod
         next[i] = exam ? null : v
       }
     }
+    const nextMisses = misses + (!blocked && graded.some(([, v]) => v.status === 'wrong') ? 1 : 0)
     setVerdicts(next)
     setClosed(nextClosed)
+    setMisses(nextMisses)
     if (nextClosed.every(Boolean)) finish(false)
+    else save({ closed: nextClosed, misses: nextMisses })
   }
 
   const assess = (i: number, met: number[]) => {
@@ -221,6 +228,7 @@ const Problem = ({ e, mode, exam, heading: Heading, footer }: { e: Exercise; mod
     setVerdicts(verdicts.map((x, k) => (k === i ? v : x)))
     setClosed(nextClosed)
     if (nextClosed.every(Boolean)) finish(false)
+    else save({ closed: nextClosed })
   }
 
   const giveUp = () => {
@@ -254,7 +262,7 @@ const Problem = ({ e, mode, exam, heading: Heading, footer }: { e: Exercise; mod
             <PartInput part={p} value={answers[i]!} disabled={closed[i]! || finished || verdicts[i]?.status === 'review'} describedBy={`${uid}-${i}`}
               onChange={(a) => { setAnswers(answers.map((x, k) => (k === i ? a : x))); setNotice('') }} />
             <Feedback v={verdicts[i]!} id={`${uid}-${i}`} />
-            {p.kind === 'explain' && verdicts[i]?.status === 'review' && !finished && <SelfReview part={p} missing={(verdicts[i] as Extract<Verdict, { status: 'review' }>).missing} onDone={(met) => assess(i, met)} />}
+            {p.kind === 'explain' && verdicts[i]?.status === 'review' && !finished && <SelfReview part={p} missing={(verdicts[i] as Extract<Verdict, { status: 'review' }>).missing} showExample={e.parts.every((q, k) => q.kind === 'explain' || closed[k])} onDone={(met) => assess(i, met)} />}
           </div>
         ))}
         {hints > 0 && !finished && (
@@ -266,8 +274,8 @@ const Problem = ({ e, mode, exam, heading: Heading, footer }: { e: Exercise; mod
         {!finished && (
           <div className="actions">
             {toCheck && <button className="primary">{exam ? 'Submit answer' : 'Check'}</button>}
-            {!exam && !reviewing && hints < 5 && <button type="button" onClick={() => setHints(hints + 1)}>{hints ? `Next hint (${hints + 1} of 5)` : 'Give me a hint'}</button>}
-            {!exam && !reviewing && (hints === 5 || wrongs >= 3) && <button type="button" className="quiet" onClick={giveUp}>Show the full reasoning</button>}
+            {!exam && !reviewing && hints < 5 && <button type="button" onClick={() => { setHints(hints + 1); save({ hints: hints + 1 }) }}>{hints ? `Next hint (${hints + 1} of 5)` : 'Give me a hint'}</button>}
+            {!exam && !reviewing && (hints === 5 || misses >= 3) && <button type="button" className="quiet" onClick={giveUp}>Show the full reasoning</button>}
             {exam && <button type="button" className="quiet" onClick={giveUp}>I do not know this yet</button>}
           </div>
         )}
@@ -279,6 +287,7 @@ const Problem = ({ e, mode, exam, heading: Heading, footer }: { e: Exercise; mod
           <details open={shown}>
             <summary>The full reasoning</summary>
             <ol className="solution">{e.solution.map((s, i) => <li key={i}><Inline>{s}</Inline></li>)}</ol>
+            {e.parts.map((p, i) => p.kind === 'explain' && <div key={i} className="compare"><strong>An example of an explanation</strong><Rich>{p.exemplar}</Rich></div>)}
             <p className="meta">Valid for: <Inline>{e.domain}</Inline></p>
           </details>
           <details>

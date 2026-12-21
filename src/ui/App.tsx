@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { Component, type ReactNode, useEffect, useRef, useState } from 'react'
 import { SKILLS } from '../content/curriculum'
 import { lesson } from '../content/lessons'
 import { AssessmentPage, DiagnosticPage, PracticePage } from './pages/Exams'
@@ -47,10 +47,21 @@ export const App = () => {
       </nav>
       <main id="main" ref={main} tabIndex={-1}>
         {problem && <p className="banner" role="alert">{problem}</p>}
-        {(known[page] ?? (() => <Missing />))()}
+        <Guard key={key}>{(known[page] ?? (() => <Missing />))()}</Guard>
       </main>
     </div>
   )
+}
+
+/** A defect in one page must not hide the navigation or the export of progress. */
+class Guard extends Component<{ children: ReactNode }> {
+  override state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  override render() {
+    return this.state.failed
+      ? <><h1>This page has a problem</h1><p>Your progress is still in this browser. Save a progress file, then open another page.</p><p><a className="button primary" href="#/settings">Open Settings</a></p></>
+      : this.props.children
+  }
 }
 
 const Missing = () => <><h1>This page does not exist</h1><p>The address is incomplete, or this content is not built yet.</p><p><a className="button primary" href="#/map">Open the curriculum</a></p></>

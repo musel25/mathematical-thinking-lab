@@ -2,7 +2,7 @@ import katex from 'katex'
 import { describe, expect, it } from 'vitest'
 import { PILOT_SKILLS } from '../content/curriculum'
 import { LESSONS } from '../content/lessons'
-import { exercise, hasTemplate, template } from '../content/registry'
+import { exercise, fresh, hasTemplate, template } from '../content/registry'
 import { LESSON_PARTS } from '../content/types'
 import { competencyReport, DAY, demonstrated, moduleCriteria, review, skillReport } from './mastery'
 import { buildAssessment, buildSession, DIAGNOSTIC, dueSkills, nextDiagnostic, nextLesson, openSkills, pickFamily } from './plan'
@@ -154,5 +154,44 @@ describe('stored data', () => {
     expect(r.attempts).toHaveLength(0)
     expect(r.settings.accuracy).toBe(0.85)
     expect(r.settings.intervals).toEqual([1, 3, 7, 14, 30])
+  })
+  it('repairs or removes damaged entries and keeps the rest', () => {
+    const good = attempt('tot.model#1', true)
+    const raw = {
+      ...withAttempts(good, { ...attempt('tot.model#2', false), skill: 'nonsense' }, { ...attempt('tot.model#3', false), parts: [{ errors: [{ error: 'nonsense' }] }] } as unknown as Attempt),
+      session: { ...buildSession(initialState(), T0), practice: [null] }, lessons: { parts: { block: 99, done: false, notes: {} }, old: { block: 1 } },
+      open: { 'tot.model#4': { answers: [] }, 'old.thing#1': {} },
+    }
+    const r = readState(JSON.parse(JSON.stringify(raw)), knows)
+    expect(r.attempts.map((a) => a.skill)).toEqual(['tot', 'tot'])
+    expect(r).toMatchObject({ session: null, open: {}, lessons: { parts: { block: 12 } } })
+    expect(Object.keys(r.lessons)).toEqual(['parts'])
+    expect(readState({ ...raw, session: { ...buildSession(initialState(), T0), lesson: 'nonsense' } }, knows).session).toBeNull()
+  })
+})
+
+describe('families with one instance', () => {
+  it('return after three days when the learner needed help', () => {
+    const s = withAttempts(...run(['gap.posts#1', 'gap.remainder#1'], () => true), attempt('gap.identity#0', false, { at: T0 + 5000 }))
+    expect(pickFamily(s, 'gap', null, new Set(), T0 + DAY).id).not.toBe('gap.identity')
+    expect(pickFamily(s, 'gap', null, new Set(), T0 + 4 * DAY).id).toBe('gap.identity')
+    const explained = (st: State) => moduleCriteria(st, 2, T0)[1]!.met
+    const fail = { ...attempt('gap.identity#0', false), parts: attempt('gap.identity#0', false).parts.map((p) => ({ ...p, solved: false })) }
+    expect(explained(withAttempts(fail, attempt('gap.identity#0', true, { at: T0 + DAY })))).toBe(false)
+    expect(explained(withAttempts(fail, attempt('gap.identity#0', true, { at: T0 + 4 * DAY })))).toBe(true)
+  })
+  it('do not block a skill after many reviews', () => {
+    const ids = Array.from({ length: 12 }, (_, i) => `${i % 2 ? 'ctr.claim' : 'ctr.single'}#${i + 1}`)
+    expect(skillReport(withAttempts(...run(ids, () => true)), 'ctr', T0).accurate).toBe(true)
+  })
+  it('are never the only evidence for a skill', () => {
+    for (const k of PILOT_SKILLS) {
+      let s = initialState()
+      for (let i = 0; i < 20; i++) {
+        const t = pickFamily(s, k.id, null, new Set(), T0 + i * DAY)
+        s = { ...s, attempts: [...s.attempts, attempt(fresh(t.id, new Set(s.attempts.map((a) => a.exercise))), true, { at: T0 + i * DAY })] }
+      }
+      expect(skillReport(s, k.id, T0 + 20 * DAY).accurate, k.id).toBe(true)
+    }
   })
 })
