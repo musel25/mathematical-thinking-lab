@@ -17,11 +17,34 @@ Every lesson has 13 parts in a fixed order: situation, exploration, picture, sym
 - Each lesson has one or two skills. If a lesson needs more, divide it.
 - The last part gives no hints and no feedback until the learner finishes it.
 
+## Intuition
+
+An equation describes a structure that the learner already sees. The intuition strand trains this first look. It runs beside the modules from the first day.
+
+| Skill | The learner |
+| --- | --- |
+| Estimate an amount | finds a good size with groups, easy numbers and chains of facts |
+| Feel how large a number is | places numbers on a line, and follows doubling |
+| See shapes and how they change | separates length, area and volume |
+| See how a pattern grows | predicts a far figure from the structure of the first three |
+| Predict how things change together | connects a situation with the form of a graph |
+| Judge chance | separates chance from memory, share from number, and small from large samples |
+| Find what stays the same | solves with an invariant instead of a long search |
+
+- The learner decides first and calculates later. The question asks for a judgment, a place on a line or a size.
+- An estimate has a range of good answers. The feedback gives the direction, not the value.
+- After the answer, many problems have an experiment: repeat a chance event, or fill the glass.
+- Feedback and hints follow the same rules as everywhere else.
+
+## Diagnostic
+
+The diagnostic has 15 to 23 problems. Seven of them are one look at each intuition skill, between the questions about models. Each module asks two questions. It asks two more only when both are solved. One problem for each skill is a first look and not a measurement, and the result page says so.
+
 ## Exercise families
 
 An exercise belongs to a family (`skill.name`). A family has one mathematical structure, one level, and a generator for numbers and contexts. The identifier `avm.pair#12` always gives the same problem.
 
-The answer has parts, and each part gets its own verdict. A learner can have a correct model and a wrong calculation. The kinds of parts are: number, expression, model (meaning of x plus equation), system, set of all solutions, bar model, choice, find the error, counterexample, and explanation.
+The answer has parts, and each part gets its own verdict. A learner can have a correct model and a wrong calculation. The kinds of parts are: number, expression, model (meaning of x plus equation), system, set of all solutions, bar model, choice, place on a line, estimate with a range, find the error, counterexample, and explanation.
 
 All exercises are original. The books supply the order of ideas and the section references. No exercise comes from a book.
 
@@ -71,11 +94,11 @@ The learner can change the thresholds in Settings. The number 85% is a starting 
 
 The learner assesses explanations with a list of criteria. An example appears when the other parts of the problem are complete. The platform cannot judge a proof. It says so on the page.
 
-The ten competencies have separate values. The platform shows a value only after 4 problems. It makes no claim about olympiad ability.
+The eleven competencies have separate values. The platform shows a value only after 4 problems. It makes no claim about olympiad ability.
 
 ## Daily session and review
 
-A session of 60 minutes has five phases: review (10), discovery (15), deliberate practice (20), mixed problems (10), reflection (5). The learner can change the length. Reviews return after 1, 3, 7, 14 and 30 days. A failed review goes one interval back and returns the next day. Practice prefers the weakest competency.
+A session of 60 minutes has six phases: a look (5), review (10), discovery (15), deliberate practice (15), mixed problems (10), reflection (5). The learner can change the length. Reviews return after 1, 3, 7, 14 and 30 days. A failed review goes one interval back and returns the next day. Practice prefers the weakest competency.
 
 ## Limits
 
