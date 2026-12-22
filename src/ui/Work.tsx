@@ -3,7 +3,7 @@ import { SKILLS } from '../content/curriculum'
 import { exercise, followUp, provenance } from '../content/registry'
 import { ERRORS, type Exercise, LEVELS, type Part } from '../content/types'
 import { describeRef } from '../content/books'
-import { type Answer, emptyAnswer, grade, type Verdict } from '../engine/grade'
+import { type Answer, emptyAnswer, grade, gradeExam, type Verdict } from '../engine/grade'
 import { evidence } from '../engine/mastery'
 import { type Mode, type PartResult, seen, unaided } from '../engine/state'
 import { parse, previewLatex, variables } from '../math/parser'
@@ -202,7 +202,7 @@ const Problem = ({ e, mode, exam, heading: Heading, footer }: { e: Exercise; mod
     if (exam && ready.length < open.length) return setNotice('Answer every part, or choose “I do not know this yet”.')
     setNotice('')
     const next = [...verdicts], nextClosed = [...closed]
-    const graded = ready.map((i) => [i, grade(e.parts[i]!, answers[i]!)] as const)
+    const graded = ready.map((i) => [i, (exam ? gradeExam : grade)(e.parts[i]!, answers[i]!)] as const)
     const blocked = exam && graded.some(([, v]) => v.status !== 'correct' && v.status !== 'wrong')
     for (const [i, v] of graded) {
       if (blocked) next[i] = v.status === 'correct' || v.status === 'wrong' ? null : v

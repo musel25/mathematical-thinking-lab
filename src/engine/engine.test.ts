@@ -5,7 +5,7 @@ import { LESSONS } from '../content/lessons'
 import { exercise, fresh, hasTemplate, template } from '../content/registry'
 import { LESSON_PARTS } from '../content/types'
 import { competencyReport, DAY, demonstrated, moduleCriteria, review, skillReport } from './mastery'
-import { buildAssessment, buildSession, DIAGNOSTIC, dueSkills, nextDiagnostic, nextLesson, openSkills, pickFamily } from './plan'
+import { buildAssessment, buildSession, DIAGNOSTIC, dueSkills, nextDiagnostic, nextLesson, openSkills, pickFamily, underway } from './plan'
 import { type Attempt, initialState, type Mode, readState, type State } from './state'
 
 const T0 = Date.UTC(2027, 0, 1)
@@ -193,5 +193,16 @@ describe('families with one instance', () => {
       }
       expect(skillReport(s, k.id, T0 + 20 * DAY).accurate, k.id).toBe(true)
     }
+  })
+})
+
+describe('unfinished assessments', () => {
+  it('keeps corrections back until the last answer', () => {
+    const s = initialState()
+    const ids = buildAssessment(s, 1)
+    const attempt = (id: string): Attempt => ({ exercise: id, skill: id.split('.')[0]!, level: 1, competencies: [], mode: 'assessment', at: 1, ms: 1, hints: 0, solutionShown: false, parts: [] })
+    const half: State = { ...s, assessments: { 1: ids }, attempts: [attempt(ids[0]!)] }
+    expect(underway(half).has(ids[0]!)).toBe(true)
+    expect(underway({ ...half, attempts: ids.map(attempt) }).size).toBe(0)
   })
 })

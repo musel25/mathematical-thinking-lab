@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { SKILLS } from '../../content/curriculum'
 import { exercise, followUp, fresh, hasTemplate } from '../../content/registry'
 import { ERRORS, type ErrorKind } from '../../content/types'
-import { challengeFamilies } from '../../engine/plan'
+import { challengeFamilies, underway } from '../../engine/plan'
 import { seen, unaided } from '../../engine/state'
 import { Inline, Rich } from '../Rich'
 import { getState, go, useStore } from '../store'
@@ -38,7 +38,9 @@ export const ErrorsPage = () => {
   const [kind, setKind] = useState<ErrorKind | 'all'>('all')
   const [redo, setRedo] = useState<string | null>(null)
   // One entry for each problem. Several errors in one problem belong together.
-  const entries = s.attempts.filter((a) => a.parts.some((p) => p.errors.length)).reverse()
+  // An assessment gives its corrections at the end, so its errors arrive here after the last answer.
+  const wait = underway(s)
+  const entries = s.attempts.filter((a) => !wait.has(a.exercise) && a.parts.some((p) => p.errors.length)).reverse()
   const has = (a: (typeof entries)[number], k: ErrorKind) => a.parts.some((p) => p.errors.some((e) => e.error === k))
   const kinds = (Object.keys(ERRORS) as ErrorKind[]).filter((k) => entries.some((a) => has(a, k)))
   const [limit, setLimit] = useState(8)

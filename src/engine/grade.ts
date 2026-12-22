@@ -113,11 +113,12 @@ const expression = (p: Of<'expression'>, raw: string): Verdict => {
   }
   const known = matching(p.mistakes, (w) => equivalent(node, parse(w)))
   if (known) return known
-  return wrong(expected.size ? 'relationships' : 'calculation', disagreement(node, target))
+  return wrong(expected.size ? 'relationships' : 'calculation', disagreement(node, target, p.like))
 }
 
-const disagreement = (mine: Node, target: Node) => {
-  const c = counterexample(mine, target)
+/** The learner must be able to imagine the test values, so the exercise can supply values that fit its situation. */
+const disagreement = (mine: Node, target: Node, like?: Record<string, number>) => {
+  const c = counterexample(mine, target, like)
   return c && Object.keys(c.at).length
     ? `Test it with numbers. When ${at(c.at)}, your expression gives \`${Q.show(c.first)}\`. The relationship requires \`${Q.show(c.second)}\`.`
     : 'This value does not match the relationship. Read the situation again and name each quantity.'
@@ -231,6 +232,21 @@ const explain = (p: Of<'explain'>, a: Answer): Verdict => {
   return a.met.length === p.criteria.length
     ? ok('You judged that your text meets every criterion.')
     : wrong('generalisation', 'You found what is missing. Read the example, then rewrite your explanation in your own words.')
+}
+
+/** In an exam, a comment must not say that an unfinished answer is on the right way. */
+export const gradeExam = (part: Part, a: Answer): Verdict => {
+  if (part.kind === 'expression' && part.form) {
+    try {
+      const node = parse(a.text)
+      if (part.form === 'simplified' && !isSimplified(node)) return { status: 'unreadable', say: 'The question asks for a simplified expression: no parentheses, and no like terms to combine.' }
+      if (part.form === 'factored' && !isFactored(node)) return { status: 'unreadable', say: 'The question asks for a product with one pair of parentheses.' }
+    } catch {
+      /* The normal verdict explains the notation. */
+    }
+  }
+  const v = grade(part, a)
+  return v.status === 'almost' ? wrong(part.kind === 'expression' ? 'symbols' : 'equation', v.say) : v
 }
 
 export const grade = (part: Part, a: Answer): Verdict => {

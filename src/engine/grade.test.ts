@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exercise } from '../content/registry'
 import type { Part } from '../content/types'
-import { type Answer, grade } from './grade'
+import { type Answer, grade, gradeExam } from './grade'
 
 const g = (p: Part, text: string, more: Partial<Answer> = {}) => grade(p, { text, ...more })
 const bat = exercise('avm.anchor#0')
@@ -127,5 +127,43 @@ describe('answers that a learner can write', () => {
       expect(grade({ kind: 'expression', label: '', answer: 'x' }, { text }).status).not.toBe('correct')
     }
     expect(performance.now() - start).toBeLessThan(1000)
+  })
+})
+
+describe('findings of the second design council', () => {
+  const part = (id: string, i: number) => exercise(id).parts[i]!
+  it('accepts only the units of the generated situation', () => {
+    for (let n = 1; n <= 30; n++) {
+      for (const [id, i, pairs] of [['cmp.language', 0, [['bpm', 'ms']]], ['rel.noise', 0, [['sheets', 'doses']]], ['grp.two', 0, [['pages', 'tubes']]]] as const) {
+        const p = part(`${id}#${n}`, i)
+        if (p.kind !== 'number') throw new Error(id)
+        for (const [a, b] of pairs) expect([a, b].filter((u) => g(p, `${p.answer} ${u}`).status === 'correct').length, `${id}#${n}`).toBeLessThanOrEqual(1)
+        expect(g(p, p.answer).status).toBe('correct')
+      }
+    }
+  })
+  it('explains a wrong formula with values that can exist', () => {
+    for (let n = 1; n <= 40; n++)
+      for (const [id, i] of [['avm.general', 0], ['avm.general', 1], ['gen.share', 0], ['sd.general', 0], ['tim.fraction', 1]] as const) {
+        const p = part(`${id}#${n}`, i)
+        if (p.kind !== 'expression') throw new Error(id)
+        const v = g(p, `(${p.answer})+1`)
+        const needed = /requires `([^`]*)`/.exec(v.status === 'wrong' ? v.say : '')?.[1]
+        expect(needed, `${id}#${n}`).toMatch(/^\d+(\.\d+)?$/)
+      }
+  })
+  it('accepts the published equation of the three shares', () => {
+    for (let n = 1; n <= 10; n++) {
+      const e = exercise(`mix.three#${n}`)
+      const published = e.solution[1]!.split('`')[1]!
+      expect(g(e.parts[0]!, published).status, published).toBe('correct')
+    }
+  })
+  it('gives no sign of an equivalent answer in an exam', () => {
+    const p: Part = { kind: 'expression', label: '', answer: '3x+6', form: 'simplified' }
+    expect(gradeExam(p, { text: '3(x+2)' })).toEqual(gradeExam(p, { text: '3(x+5)' }))
+    expect(gradeExam(p, { text: '3x+6' }).status).toBe('correct')
+    const m: Part = { kind: 'model', label: '', options: [{ define: 'the price', equation: 'x+3x=80' }] }
+    expect(gradeExam(m, { text: 'x+60=80', choice: 0 }).status).toBe('wrong')
   })
 })

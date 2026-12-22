@@ -8,6 +8,13 @@ import { type Attempt, seen, type Session, type SessionItem, type State, unaided
 /** Exercises that the learner finished or started. An assessment must not contain one that already has hints. */
 const touched = (s: State) => new Set([...seen(s), ...Object.keys(s.open)])
 
+/** Exercises of a diagnostic or an assessment that is not finished. */
+export const underway = (s: State): Set<string> => {
+  const done = seen(s)
+  const tests = [...Object.values(s.assessments), ...Object.values(s.lessons).map((l) => l.notes['assess:exercises']?.split(' ') ?? [])]
+  return new Set([...tests.filter((ids) => ids.some((id) => !done.has(id))).flat(), ...(s.diagnostic === 'open' ? s.attempts.filter((a) => a.mode === 'diagnostic').map((a) => a.exercise) : [])])
+}
+
 /* ---------- Diagnostic ---------- */
 
 export const DIAGNOSTIC: string[][] = [

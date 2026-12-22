@@ -88,9 +88,9 @@ export const module1: Template[] = [
 
   family('cmp.language', 2, ['numerical', 'translation'], (r) => {
     const c = r.pick([
-      { ctx: 'Two savings accounts', A: 'Ana', B: 'Bruno', has: 'has', q: 'How much does Bruno have?', pre: '$', u: 'dollars' },
-      { ctx: 'Two heart rates', A: 'After the run, Ana', B: 'Bruno', has: 'has a pulse of', q: 'What is Bruno’s pulse?', pre: '', u: 'beats per minute' },
-      { ctx: 'Two reaction times', A: 'Ana', B: 'Bruno', has: 'reacts in', q: 'How many milliseconds does Bruno need?', pre: '', u: 'milliseconds' },
+      { ctx: 'Two savings accounts', A: 'Ana', B: 'Bruno', has: 'has', q: 'How much does Bruno have?', pre: '$', u: 'dollars', short: 'dollar' },
+      { ctx: 'Two heart rates', A: 'After the run, Ana', B: 'Bruno', has: 'has a pulse of', q: 'What is Bruno’s pulse?', pre: '', u: 'beats per minute', short: 'bpm' },
+      { ctx: 'Two reaction times', A: 'Ana', B: 'Bruno', has: 'reacts in', q: 'How many milliseconds does Bruno need?', pre: '', u: 'milliseconds', short: 'ms' },
     ])
     const more = r.pick([true, false])
     const d = r.int(12, 38), b = r.int(85, 160), a = more ? b + d : b - d
@@ -99,7 +99,7 @@ export const module1: Template[] = [
       context: c.ctx, params: { a, b, d }, domain: WHOLE,
       prompt: `${c.A} ${c.has} ${c.pre}${a}${c.pre ? '' : ` ${c.u}`}. That is ${c.pre}${d} ${word} than Bruno. ${c.q}`,
       parts: [num(c.q, b, {
-        unit: c.u, units: ['ms', 'bpm', 'dollar'],
+        unit: c.u, units: [c.short],
         mistakes: [{ when: String(more ? a + d : a - d), error: 'relationships', say: `The word “${word}” describes Ana, not Bruno. Read the sentence again: who has the larger amount?` }],
         check: { expr: more ? `x+${d}` : `x-${d}`, equals: String(a), say: `If Bruno has {v}, then ${d} ${word} than that is {r}. Ana has ${a}.` },
       })],
@@ -231,11 +231,11 @@ export const module1: Template[] = [
     context: 'Every sum and difference', params: {}, domain: '`S ≥ D ≥ 0`.',
     prompt: 'Two amounts have the sum `S` and the difference `D`. Find an expression for the smaller amount that works for every `S` and `D`. Then find the larger amount.',
     parts: [
-      expr('Smaller amount', '(S-D)/2', { mistakes: [
+      expr('Smaller amount', '(S-D)/2', { like: { S: 50, D: 10 }, mistakes: [
         { when: 'S/2-D', error: 'generalisation', say: 'Test it with `S = 10` and `D = 2`. Your expression gives 3 and the other amount is then 7. The difference is 4, not 2.' },
         { when: 'S-D/2', error: 'symbols', say: 'Only `D` is divided by 2 here. The whole difference `S - D` must be divided. Use parentheses.' },
         { when: '(S+D)/2', error: 'relationships', say: 'This is the larger amount. Which one do you get after you remove the extra piece?' }] }),
-      expr('Larger amount', '(S+D)/2', { mistakes: [{ when: 'S/2+D', error: 'generalisation', say: 'Test it with `S = 10` and `D = 2`. The larger amount would be 7 and the smaller 3. The difference is 4, not 2.' }] }),
+      expr('Larger amount', '(S+D)/2', { like: { S: 50, D: 10 }, mistakes: [{ when: 'S/2+D', error: 'generalisation', say: 'Test it with `S = 10` and `D = 2`. The larger amount would be 7 and the smaller 3. The difference is 4, not 2.' }] }),
       explain('Explain why your first expression divides by 2.', ['I say what `S - D` represents.', 'I say why two equal amounts remain.', 'I tested the expression with at least one pair of numbers.'], 'S − D is the total after the extra piece is removed. What remains is two amounts that are both equal to the smaller one. Dividing by 2 gives one of them. For S = 10 and D = 2, this gives 4 and 6, whose sum is 10 and whose difference is 2.', ['equal|same', 'extra|difference|s - d|s − d']),
     ],
     hints: ['How did you solve this with numbers?', 'Remove the difference from the sum. What do you have?', 'Draw two bars with an extra piece `D`, and the total `S`.', 'Two times the smaller amount equals `S - D`.', 'Divide all of `S - D` by 2.'],
@@ -308,18 +308,22 @@ export const module1: Template[] = [
   }, { heuristics: ['Draw a diagram', 'Test a small case'] }),
 
   family('rel.noise', 5, ['independent', 'translation'], (r) => {
-    const n = r.int(12, 28), m = r.int(4, 9), h = r.int(7, 9), left = r.int(15, 60), T = n * m + left
+    const n = r.int(12, 28), m = r.int(4, 9), h = r.int(7, 9), f = m + r.pick([-2, -1, 1, 2, 3]), left = r.int(15, 60), T = n * m + left
     const c = r.pick([
-      { ctx: 'A vaccination day', p: `A clinic opens at ${h}:00 with ${T} doses. ${n} nurses work in ${m} rooms. Each nurse gives ${m} doses before noon. How many doses remain at noon?`, w: 'nurses', red: `${h}:00 and the number of rooms` },
-      { ctx: 'A print job', p: `At ${h}:00 a printer has ${T} sheets. An office of ${m} floors sends ${n} documents. Each document uses ${m} sheets. How many sheets remain?`, w: 'documents', red: `${h}:00 and the number of floors` },
+      { ctx: 'A vaccination day', p: `A clinic opens at ${h}:00 with ${T} doses. ${n} nurses work in ${f} rooms. Each nurse gives ${m} doses before noon. How many doses remain at noon?`, w: 'nurses', u: 'doses', extra: 'rooms', red: `${h}:00 and the number of rooms` },
+      { ctx: 'A print job', p: `At ${h}:00 a printer has ${T} sheets. An office with ${f} floors sends ${n} documents. Each document uses ${m} sheets. How many sheets remain?`, w: 'documents', u: 'sheets', extra: 'floors', red: `${h}:00 and the number of floors` },
     ])
     return {
-      context: c.ctx, params: { n, m, h, left, T }, domain: WHOLE, prompt: c.p,
-      parts: [num('Amount that remains', left, { units: ['doses', 'sheets'], mistakes: [
+      context: c.ctx, params: { n, m, h, f, left, T }, domain: WHOLE, prompt: c.p,
+      parts: [num('Amount that remains', left, { units: [c.u], mistakes: [
         { when: String(n * m), error: 'understanding', say: 'This is the amount that was used. The question asks what remains.' },
         { when: String(T - n - m), error: 'relationships', say: `The ${n} ${c.w} each use ${m}. That makes groups, not two separate subtractions.` },
         { when: String(T - n), error: 'quantities', say: `You subtracted the number of ${c.w}. Each one uses ${m}, not 1.` },
-      ], check: { expr: `x+${n * m}`, equals: String(T), say: `If {v} remain, then the start and the use do not match: {r} instead of ${T}.` } })],
+        { when: String(T - n * f), error: 'quantities', say: `You used the number of ${c.extra}. Ask what each of the ${n} ${c.w} uses.` },
+      ], check: { expr: `x+${n * m}`, equals: String(T), say: `If {v} remain, then the start and the use do not match: {r} instead of ${T}.` } }),
+        { kind: 'choice', label: `Suppose that there are ${f + 4} ${c.extra} and not ${f}. Every other fact stays the same. Does your answer change?`, options: [
+          { text: 'Yes, because the text gives this number.', error: 'quantities', say: 'A text can give numbers that do nothing. Calculate again with the new number. Where would you use it?' },
+          { text: `No. The number of ${c.extra} is not relevant.`, correct: true, say: 'Correct. This is the test for relevance: change the fact and look at the answer.' }] }],
       hints: ['Say the question again in your own words. What would the answer count?', `Which numbers does the answer depend on? Cross out the others.`, `Make a list: start, use, remainder.`, `The use is ${n} groups of ${m}.`, `The use is \`${n} \\times ${m} = ${n * m}\`.`],
       solution: [`Not needed: ${c.red}. The answer would not change without them.`, `Used: \`${n} \\times ${m} = ${n * m}\`.`, `Remaining: \`${T} - ${n * m} = ${left}\`.`],
     }
@@ -328,8 +332,8 @@ export const module1: Template[] = [
   family('rel.missing', 5, ['independent', 'heuristic'], (r) => {
     const T = r.int(8, 20) * 10
     const c = r.pick([
-      { ctx: 'Two suppliers', p: `Two suppliers deliver ${T} kits in total. The first supplier is older than the second.`, q: 'the number of kits from each supplier', fact: 'The first supplier delivered 20 kits more than the second.' },
-      { ctx: 'Two rooms', p: `Two rooms have a total area of ${T} m². The first room has a higher ceiling.`, q: 'the area of each room', fact: 'The first room is 20 m² larger than the second.' },
+      { ctx: 'Two suppliers', p: `Two suppliers deliver ${T} kits in total. The first supplier is older than the second.`, u: ['kits'], q: 'the number of kits from each supplier', fact: 'The first supplier delivered 20 kits more than the second.' },
+      { ctx: 'Two rooms', p: `Two rooms have a total area of ${T} m². The first room has a higher ceiling.`, u: ['m²', 'm2'], q: 'the area of each room', fact: 'The first room is 20 m² larger than the second.' },
     ])
     const same = T / 2
     const options = [
@@ -341,7 +345,7 @@ export const module1: Template[] = [
       context: c.ctx, params: { T }, domain: WHOLE, prompt: `${c.p} You must find ${c.q}. What can you conclude?`,
       parts: [
         { kind: 'choice', label: 'Your conclusion', options },
-        num('Suppose that the useful fact is true. What is the larger amount?', T / 2 + 10, { units: ['kits', 'm²', 'm2'], mistakes: [{ when: String(T / 2 - 10), error: 'understanding', say: 'This is the smaller amount.' }, { when: String(T / 2 + 20), error: 'relationships', say: 'Then the smaller amount is 20 below the half, and the gap is 40.' }] }),
+        num('Suppose that the useful fact is true. What is the larger amount?', T / 2 + 10, { units: c.u, mistakes: [{ when: String(T / 2 - 10), error: 'understanding', say: 'This is the smaller amount.' }, { when: String(T / 2 + 20), error: 'relationships', say: 'Then the smaller amount is 20 below the half, and the gap is 40.' }] }),
       ],
       hints: ['Try to invent two different answers that both agree with the text.', 'How many independent relationships do you have for two unknown amounts?', `Write a table of pairs with the sum ${T}.`, 'A useful fact must exclude most of the pairs.', `With a difference of 20: remove 20 from ${T} and split the rest.`],
       hintVisual: { kind: 'table', head: ['first', 'second', 'sum'], rows: [[String(same), String(same), String(T)], [String(same + 30), String(same - 30), String(T)], ['…', '…', String(T)]] },
@@ -368,7 +372,7 @@ export const module1: Template[] = [
   }, { heuristics: ['List systematically', 'Look for a pattern'] }),
 
   family('list.pairs', 4, ['heuristic', 'numerical'], (r) => {
-    const n = r.int(4, 7)
+    const n = r.int(5, 9)
     const c = r.pick([
       { ctx: 'Drug interactions', s: `A study tests ${n} drugs. It must test every pair of drugs once.`, q: 'How many pairs are there?' },
       { ctx: 'Handshakes', s: `${n} people meet. Each person shakes hands once with every other person.`, q: 'How many handshakes happen?' },

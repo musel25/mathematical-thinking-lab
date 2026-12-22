@@ -1,5 +1,5 @@
 import type { Template } from '../types'
-import { bars, explain, expr, extra, family, ghost, model, MONEY, num, times, unit, units, WHOLE } from './kit'
+import { bars, explain, expr, extra, family, ghost, known, model, MONEY, num, times, unit, units, WHOLE } from './kit'
 
 const pairs = [
   { ctx: 'Lab equipment', a: 'pipette', b: 'microscope lamp', A: 'the price of the pipette, in dollars', B: 'the price of the lamp, in dollars' },
@@ -10,24 +10,26 @@ const pairs = [
 export const module2: Template[] = [
   family('grp.two', 1, ['numerical', 'translation'], (r) => {
     const size = r.int(6, 14), n = r.int(5, 12), T = size * n
+    // The second situation has its own numbers. Otherwise each text gives the answer of the other.
+    const size2 = size > 9 ? size - 3 : size + 3, n2 = n > 8 ? n - 2 : n + 2, T2 = size2 * n2
     const c = r.pick([
-      { ctx: 'Test tubes', share: `${T} test tubes are divided equally between ${n} racks. How many tubes does each rack hold?`, measure: `${T} test tubes go into racks that hold ${size} tubes each. How many racks are necessary?` },
-      { ctx: 'Reading plan', share: `You want to read ${T} pages in ${n} days, with the same number each day. How many pages do you read each day?`, measure: `You read ${size} pages each day. How many days do you need for ${T} pages?` },
+      { ctx: 'Test tubes', share: `${T} test tubes are divided equally between ${n} racks. How many tubes does each rack hold?`, u: ['tubes', 'racks'], measure: `${T2} test tubes go into racks that hold ${size2} tubes each. How many racks are necessary?` },
+      { ctx: 'Reading plan', share: `You want to read ${T} pages in ${n} days, with the same number each day. How many pages do you read each day?`, u: ['pages', 'days'], measure: `You read ${size2} pages each day. How many days do you need for ${T2} pages?` },
     ])
     return {
-      context: c.ctx, params: { size, n, T }, domain: WHOLE,
+      context: c.ctx, params: { size, n, T, size2, n2, T2 }, domain: WHOLE,
       prompt: `Compare two situations.\n\n**First:** ${c.share}\n\n**Second:** ${c.measure}`,
       parts: [
-        num('Answer to the first', size, { units: ['tubes', 'pages'], mistakes: [{ when: String(T * n), error: 'relationships', say: 'You multiplied. The total is already given, and it must be split.' }], check: { expr: `x*${n}`, equals: String(T), say: `${n} equal groups of {v} make {r}. The total is ${T}.` } }),
-        num('Answer to the second', n, { units: ['racks', 'days'], check: { expr: `x*${size}`, equals: String(T), say: `{v} groups of ${size} make {r}. The total is ${T}.` } }),
+        num('Answer to the first', size, { units: [c.u[0]!], mistakes: [{ when: String(T * n), error: 'relationships', say: 'You multiplied. The total is already given, and it must be split.' }], check: { expr: `x*${n}`, equals: String(T), say: `${n} equal groups of {v} make {r}. The total is ${T}.` } }),
+        num('Answer to the second', n2, { units: [c.u[1]!], check: { expr: `x*${size2}`, equals: String(T2), say: `{v} groups of ${size2} make {r}. The total is ${T2}.` } }),
         { kind: 'choice', label: 'What is different between the two?', options: [
           { text: 'The first needs division and the second needs multiplication.', error: 'relationships', say: 'Both answers come from a division of the total. Look at what each answer counts.' },
           { text: 'The first asks for the size of a group. The second asks for the number of groups.', correct: true, say: 'Correct. One multiplication, number of groups times size, contains both questions.' },
           { text: 'There is no difference.', error: 'understanding', say: 'The calculations look alike, but the answers count different things. What does each one count?' },
         ] },
       ],
-      hints: ['What does each answer count?', 'In both situations: number of groups times size of a group equals the total.', 'Draw the total as one bar, cut into equal pieces.', `First: \`${n} \\cdot ? = ${T}\`. Second: \`? \\cdot ${size} = ${T}\`.`, `First: \`${T} \\div ${n}\`.`],
-      solution: [`Both situations have the structure \`\\text{groups} \\times \\text{size} = ${T}\`.`, `First: the size is unknown. \`${T} \\div ${n} = ${size}\`.`, `Second: the number of groups is unknown. \`${T} \\div ${size} = ${n}\`.`],
+      hints: ['What does each answer count?', 'In both situations: number of groups times size of a group equals the total.', 'Draw the total as one bar, cut into equal pieces.', `First: \`${n} \\cdot ? = ${T}\`. Second: \`? \\cdot ${size2} = ${T2}\`.`, `First: \`${T} \\div ${n}\`.`],
+      solution: [`Both situations have the structure \`\\text{groups} \\times \\text{size} = \\text{total}\`.`, `First: the size is unknown. \`${T} \\div ${n} = ${size}\`.`, `Second: the number of groups is unknown. \`${T2} \\div ${size2} = ${n2}\`.`],
     }
   }),
 
@@ -80,7 +82,7 @@ export const module2: Template[] = [
         expr(`Let \`b\` be the number of alarms of patient B. Write the number for patient A.`, `b/${k}`, { mistakes: [{ when: `${k}b`, error: 'relationships', say: `This makes patient A larger than B. A has ${n} of B.` }, { when: `b-${k}`, error: 'relationships', say: `This says “${k} fewer”. The text gives a fraction.` }] }),
       ],
       hints: ['Who had more alarms? Is every number in the text useful?', `“${n} of B” means: cut B into ${k} equal pieces and take one.`, `Draw B with ${k} equal units. Draw A with one unit.`, `One unit is worth ${s}.`, `B has ${k} units: \`${k} \\cdot ${s}\`.`],
-      hintVisual: bars([['A', unit(String(s))], ['B', ...units(k, '?')]]),
+      hintVisual: bars([['A', known(1, String(s))], ['B', ...units(k, '?')]]),
       solution: [`A is one unit and B is ${k} units. “A is ${n} of B” and “B is ${k} times A” are the same relationship.`, `B: \`${k} \\cdot ${s} = ${L}\`.`, `With letters: \`a = \\frac{b}{${k}}\`. The 168 hours are not relevant.`],
     }
   }),
@@ -95,7 +97,7 @@ export const module2: Template[] = [
         { when: String(p + p + k), error: 'relationships', say: `You used “${k} more”. The text says “${times(k)} as much”.` },
       ] })],
       hints: ['Which two prices must you add?', `The ${c.b} is worth ${k} equal ${c.a}s.`, `Draw one unit for the ${c.a} and ${k} units for the ${c.b}.`, `Count all the units: \`1 + ${k}\`.`, `Each unit is worth $${p}.`],
-      hintVisual: bars([[c.a, unit(`$${p}`)], [c.b, ...units(k, `$${p}`)]], '?'),
+      hintVisual: bars([[c.a, known(1, `$${p}`)], [c.b, ...Array.from({ length: k }, () => known(1, `$${p}`))]], '?'),
       solution: [`The ${c.b} costs \`${k} \\cdot ${p} = ${k * p}\`.`, `Together: \`${p} + ${k * p} = ${p * (k + 1)}\`.`, `A second way: there are ${k + 1} equal units, so \`${k + 1} \\cdot ${p} = ${p * (k + 1)}\`. This view helps when the unit is unknown.`],
     }
   }),
@@ -167,7 +169,7 @@ export const module2: Template[] = [
     context: 'Any total, any factor', params: {}, domain: '`T > 0` and `k ≥ 1`. For a smaller `k`, `x` is the more expensive object.',
     prompt: 'Two objects cost `T` together. One costs `k` times as much as the other, and `k` is at least 1. Find a formula for the cheaper price, and justify it.',
     parts: [
-      expr('Cheaper price', 'T/(k+1)', { mistakes: [
+      expr('Cheaper price', 'T/(k+1)', { like: { T: 80, k: 3 }, mistakes: [
         { when: 'T/k', error: 'generalisation', say: 'Test it: with `T = 80` and `k = 3` the units are 1 and 3. How many units does the total contain?' },
         { when: 'T/k+1', error: 'symbols', say: 'Only `k` is in the denominator here. The whole sum `k + 1` must divide `T`. Use parentheses.' },
         { when: 'k*T/(k+1)', error: 'understanding', say: 'This is the more expensive object.' }] }),
@@ -255,11 +257,11 @@ export const module2: Template[] = [
     const n = r.int(3, 12), T = (n + 1) * n * r.int(2, 4) * 2
     const c = r.pick([{ ctx: 'One number, two roles', a: 'a tool', b: 'its case', B: 'case' }, { ctx: 'A phone and a cable', a: 'a phone', b: 'its cable', B: 'cable' }, { ctx: 'A lamp and a bulb', a: 'a lamp', b: 'its bulb', B: 'bulb' }])
     return {
-      context: c.ctx, params: { n, T }, domain: `\`T > ${n}\`, in dollars.`,
-      prompt: `Together, ${c.a} and ${c.b} cost \`T\` dollars.\n\n**Shop A:** the larger price is **$${n} more** than the smaller one.\n\n**Shop B:** the larger price is **${n} times** the smaller one.\n\nThe total and the number ${n} are the same in both shops.`,
+      context: c.ctx, params: { n, T }, domain: `\`T ≥ ${n}\`, in dollars.`,
+      prompt: `Together, ${c.a} and ${c.b} cost \`T\` dollars.\n\n**Shop A:** ${c.a} costs **$${n} more** than ${c.b}.\n\n**Shop B:** ${c.a} costs **${n} times as much** as ${c.b}.\n\nThe total and the number ${n} are the same in both shops.`,
       parts: [
-        expr(`Price of the ${c.B} in shop A`, `(T-${n})/2`, { mistakes: [{ when: `T-${n}`, error: 'relationships', say: `Without the extra $${n}, two equal prices remain. This is both of them together.` }, { when: `T/2-${n}`, error: 'symbols', say: `Remove the extra $${n} from the total first. Then divide into two equal prices.` }, { when: `T/${n + 1}`, error: 'relationships', say: `This uses ${n} as a number of copies. In shop A it is an amount of dollars.` }] }),
-        expr(`Price of the ${c.B} in shop B`, `T/${n + 1}`, { mistakes: [{ when: `T/${n}`, error: 'quantities', say: `The total contains ${n} copies and one more: the smaller price itself.` }, { when: `(T-${n})/2`, error: 'relationships', say: `This uses ${n} as an amount of dollars. In shop B it counts copies.` }] }),
+        expr(`Price of the ${c.B} in shop A`, `(T-${n})/2`, { like: { T }, mistakes: [{ when: `T-${n}`, error: 'relationships', say: `Without the extra $${n}, two equal prices remain. This is both of them together.` }, { when: `T/2-${n}`, error: 'symbols', say: `Remove the extra $${n} from the total first. Then divide into two equal prices.` }, { when: `T/${n + 1}`, error: 'relationships', say: `This uses ${n} as a number of copies. In shop A it is an amount of dollars.` }] }),
+        expr(`Price of the ${c.B} in shop B`, `T/${n + 1}`, { like: { T }, mistakes: [{ when: `T/${n}`, error: 'quantities', say: `The total contains ${n} copies and one more: the smaller price itself.` }, { when: `(T-${n})/2`, error: 'relationships', say: `This uses ${n} as an amount of dollars. In shop B it counts copies.` }] }),
         { kind: 'choice', label: `\`T\` becomes twice as large, and ${n} does not change. In which shop does the smaller price also become exactly twice as large?`, options: [
           { text: 'In both shops.', error: 'generalisation', say: `Test it with T = ${T} and T = ${2 * T}. In shop A, the extra piece does not grow with the total.` },
           { text: 'Only in shop A.', error: 'relationships', say: `In shop A the extra piece stays $${n}. So the equal parts receive more than twice as much.` },
@@ -349,7 +351,7 @@ export const module2: Template[] = [
     context: 'Division with a remainder', params: {}, domain: 'Whole numbers with `d ≥ 1` and `0 ≤ r < d`.',
     prompt: 'You divide `N` objects into groups of `d`. You get `q` complete groups, and `r` objects remain.',
     parts: [
-      expr('Write `N` with the other three letters', 'd*q+r', { mistakes: [{ when: 'd*(q+r)', error: 'symbols', say: 'The objects that remain do not form complete groups. Do not multiply `r`.' }, { when: 'd+q+r', error: 'relationships', say: '`q` groups of `d` objects are a product.' }] }),
+      expr('Write `N` with the other three letters', 'd*q+r', { like: { d: 5, q: 4, r: 3 }, mistakes: [{ when: 'd*(q+r)', error: 'symbols', say: 'The objects that remain do not form complete groups. Do not multiply `r`.' }, { when: 'd+q+r', error: 'relationships', say: '`q` groups of `d` objects are a product.' }] }),
       explain('Why must `r` be smaller than `d`?', ['I say what happens if `r` is equal to `d` or larger.', 'I connect this to the word “complete”.'], 'If r were d or more, I could take d of the remaining objects and make another complete group. Then q would not be the number of complete groups that I can make. So the process stops only when fewer than d objects remain.', ['group|groups']),
     ],
     hints: ['Try `N = 23` and `d = 5` first.', 'Every object is in a complete group, or it remains.', 'Draw `q` equal units and a shorter extra piece.', 'The complete groups contain `d \\cdot q` objects.', 'Add the objects that remain.'],

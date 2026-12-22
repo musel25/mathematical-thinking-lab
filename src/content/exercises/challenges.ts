@@ -10,8 +10,8 @@ export const challenges: Template[] = [
         { kind: 'system', label: 'State the relationships. Write one equation on each line. You can use one, two or three letters.', unknowns: { a: 'first person', b: 'second person', c: 'third person' }, equations: [`b=${k}a`, `c=a+b+${c}`, `a+b+c=${T}`] },
         num('First person, in dollars', s, { check: { expr: `x+${k}*x+x+${k}*x+${c}`, equals: String(T), say: `If the first person has {v}, the three amounts add to {r}. The text says ${T}.` } }), num('Second person, in dollars', k * s), num('Third person, in dollars', (k + 1) * s + c)],
       hints: ['Which person can describe the other two?', `The first two together are ${k + 1} equal units.`, 'Draw the third bar below the first two, joined together.', `Third person: ${k + 1} units and $${c}.`, `All together: ${2 * (k + 1)} units and $${c} are $${T}.`],
-      hintVisual: bars([['first', unit('x')], ['second', ...units(k)], ['third', ...units(k + 1), extra(0.6, String(c))]], `$${T}`),
-      solution: [`Let \`x\` be the amount of the first person. The second has \`${k}x\`. The third has \`${k + 1}x + ${c}\`.`, `\`${2 * (k + 1)}x + ${c} = ${T}\`, so \`x = ${s}\`.`, `The amounts are $${s}, $${k * s} and $${(k + 1) * s + c}. Their sum is $${T}.`],
+      hintVisual: bars([['first', unit('a')], ['second', ...units(k, 'a')], ['third', ...units(k + 1, 'a'), extra(0.6, String(c))]], `$${T}`),
+      solution: [`Let \`a\` be the amount of the first person, in dollars. The second has \`${k}a\`. The third has \`${k + 1}a + ${c}\`.`, `\`${2 * (k + 1)}a + ${c} = ${T}\`, so \`a = ${s}\`.`, `The amounts are $${s}, $${k * s} and $${(k + 1) * s + c}. Their sum is $${T}.`],
     }
   }, { challenge: true, heuristics: ['Express everything with one unit'] }),
 

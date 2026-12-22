@@ -90,8 +90,8 @@ export const module4: Template[] = [
   family('evl.meaning', 5, ['translation', 'transfer'], (r) => {
     const f = r.int(15, 40), h = r.int(8, 20)
     const w = r.pick([
-      { ctx: 'A repair invoice', p: `A technician charges \`${f} + ${h}t\` dollars for a visit of \`t\` hours.`, fixed: 'a fixed charge for the visit, in dollars', rate: 'the charge for each hour', bad: 'the number of hours' },
-      { ctx: 'A warm incubator', p: `An incubator has a temperature of \`${f} + ${h}t\` degrees after \`t\` minutes.`, fixed: 'the temperature at the start', rate: 'the increase of temperature in each minute', bad: 'the number of minutes' },
+      { ctx: 'A repair invoice', u: 'dollars', p: `A technician charges \`${f} + ${h}t\` dollars for a visit of \`t\` hours.`, fixed: 'a fixed charge for the visit, in dollars', rate: 'the charge for each hour', bad: 'the number of hours' },
+      { ctx: 'A warm incubator', u: 'degrees', p: `An incubator has a temperature of \`${f} + ${h}t\` degrees after \`t\` minutes.`, fixed: 'the temperature at the start', rate: 'the increase of temperature in each minute', bad: 'the number of minutes' },
     ])
     return {
       context: w.ctx, params: { f, h }, domain: '`t ≥ 0`.', prompt: w.p,
@@ -100,8 +100,8 @@ export const module4: Template[] = [
           { text: w.fixed[0]!.toUpperCase() + w.fixed.slice(1), error: 'understanding', say: `That is ${f}: the value when \`t = 0\`.` },
           { text: w.rate[0]!.toUpperCase() + w.rate.slice(1), correct: true, say: `Correct. When \`t\` grows by 1, the value grows by ${h}.` },
           { text: w.bad[0]!.toUpperCase() + w.bad.slice(1), error: 'variables', say: 'That is `t`. The number in front of `t` tells what each unit of `t` contributes.' }] },
-        num('Value for `t = 3`', f + 3 * h, { units: ['dollars', 'degrees'], mistakes: [{ when: String((f + h) * 3), error: 'symbols', say: `Only ${h} is multiplied by \`t\`. The ${f} appears once.` }] }),
-        num('How much does the value grow when `t` changes from 5 to 7?', 2 * h, { units: ['dollars', 'degrees'], mistakes: [{ when: String(f + 2 * h), error: 'relationships', say: `The ${f} is present at both moments. It does not contribute to the change.` }, { when: String(h), error: 'quantities', say: 'This is the change for one unit. From 5 to 7 there are two.' }] })],
+        num('Value for `t = 3`', f + 3 * h, { units: [w.u], mistakes: [{ when: String((f + h) * 3), error: 'symbols', say: `Only ${h} is multiplied by \`t\`. The ${f} appears once.` }] }),
+        num('How much does the value grow when `t` changes from 5 to 7?', 2 * h, { units: [w.u], mistakes: [{ when: String(f + 2 * h), error: 'relationships', say: `The ${f} is present at both moments. It does not contribute to the change.` }, { when: String(h), error: 'quantities', say: 'This is the change for one unit. From 5 to 7 there are two.' }] })],
       hints: ['What is the value when `t = 0`? And when `t = 1`?', 'One number appears once. The other appears again for every unit of `t`.', 'Make a table for `t = 0, 1, 2, 3`.', `\`t = 0\` gives ${f}. \`t = 1\` gives ${f + h}.`, `Each step adds ${h}.`],
       hintVisual: { kind: 'table', head: ['t', '0', '1', '2', '3'], rows: [['value', String(f), String(f + h), '?', '?']] },
       solution: [`${f} is the value at the start. ${h} is the change for each unit of \`t\`.`, `\`${f} + ${h} \\cdot 3 = ${f + 3 * h}\``, `From 5 to 7 there are two steps: \`2 \\cdot ${h} = ${2 * h}\`. The start value cancels.`, 'Module 9 calls this rate the slope.'],
@@ -239,7 +239,7 @@ export const module4: Template[] = [
     }
     return {
       context: v.ctx, params: { kk, cc }, domain: '`k > 0`, and all amounts are zero or greater.', prompt: `${v.p} Find a formula for the smaller amount.`,
-      parts: [expr('Smaller amount', v.ans, { mistakes: [
+      parts: [expr('Smaller amount', v.ans, { like: { T, k: kk, c: cc }, mistakes: [
         { when: v.e, error: 'symbols', say: `You divided before you corrected the total for \`${C}\`. Only one of the amounts contains it.` },
         { when: `T/(${K1})`, error: 'relationships', say: `The \`${C}\` is missing from your formula.` },
         { when: `(T${o}${C})/${K}`, error: 'quantities', say: 'The total contains the units of the larger amount and one more unit: the smaller amount itself.' }] })],

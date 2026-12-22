@@ -77,7 +77,7 @@ export type Part = PartBase &
         /** Puts the learner's own value x back into the situation. {v} is the value and {r} is the result. */
         check?: { expr: string; equals: string; say: string }
       }
-    | { kind: 'expression'; answer: string; form?: 'simplified' | 'factored'; mistakes?: Mistake[] }
+    | { kind: 'expression'; answer: string; form?: 'simplified' | 'factored'; /** Test values that fit the situation. */ like?: Record<string, number>; mistakes?: Mistake[] }
     | {
         kind: 'model'
         options: { define: string; equation?: string; say?: string }[]

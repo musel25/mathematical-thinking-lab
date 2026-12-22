@@ -52,7 +52,7 @@ export const module3: Template[] = [
     const k = r.int(4, 9), t = r.pick([20, 30, 40, 50]), u = r.int(2, 8)
     return {
       context: 'The area of a wall', params: { k, t, u }, domain: 'Lengths greater than zero.', prompt: `A wall is ${k} m high and ${t + u} m long. A vertical line cuts it into a part of ${t} m and a part of ${u} m. Find each area.`,
-      visual: { kind: 'area', side: `${k}`, widths: [{ label: String(t), w: 5, product: '?' }, { label: String(u), w: 2, product: '?' }] },
+      visual: { kind: 'area', side: `${k}`, ratio: (t + u) / k, widths: [{ label: String(t), w: t, product: '?' }, { label: String(u), w: u, product: '?' }] },
       parts: [num('Left area, in m²', k * t, { units: ['m²', 'm2', 'm^2'] }), num('Right area, in m²', k * u, { units: ['m²', 'm2', 'm^2'], mistakes: [{ when: String(u), error: 'relationships', say: `The right part also has the full height of ${k} m.` }] }), num('Total area, in m²', k * (t + u), { units: ['m²', 'm2', 'm^2'], mistakes: [{ when: String(k * t + u), error: 'relationships', say: `You multiplied only one part by the height. Both parts are ${k} m high.` }] })],
       hints: ['What do the two parts have in common?', 'Area is height times length. The height is the same for both parts.', `Write ${k} on the side of each part.`, `\`${k} \\cdot ${t}\` and \`${k} \\cdot ${u}\``, 'Calculate the two products. Then add them for the whole wall.'],
       solution: [`Left: \`${k} \\cdot ${t} = ${k * t}\`. Right: \`${k} \\cdot ${u} = ${k * u}\`.`, `Total: \`${k * t} + ${k * u} = ${k * (t + u)}\`.`, `So \`${k}(${t} + ${u}) = ${k} \\cdot ${t} + ${k} \\cdot ${u}\`. The factor reaches **every** part.`],
@@ -68,7 +68,9 @@ export const module3: Template[] = [
         { when: `${a + c}x${s}${a * b}`, error: 'symbols', say: `\`${a} \\cdot ${c}x\` is ${a} groups of \`${c}x\`. Multiply the numbers.` },
         ...(minus ? [{ when: `${a * c}x+${a * b}`, error: 'symbols' as const, say: 'The second term is subtracted. Keep its sign.' }] : [])] })],
       hints: [`What does the ${a} in front of the parentheses mean?`, `There are ${a} copies of everything inside.`, `Draw a rectangle with side ${a}, cut into two parts.`, `\`${a} \\cdot ${c}x\` and \`${a} \\cdot ${b}\``, `\`${a} \\cdot ${c}x = ${a * c}x\``],
-      hintVisual: { kind: 'area', side: String(a), widths: [{ label: `${c}x`, w: 4, tone: 'unit', product: '?' }, { label: String(b), w: 2, product: '?' }] },
+      hintVisual: minus
+        ? { kind: 'area', side: String(a), widths: [{ label: '', w: 4, tone: 'unit', product: '?' }, { label: String(b), w: 2, tone: 'ghost', product: 'cut off' }], caption: `The complete length is \`${c}x\`. A strip of length ${b} is cut off. Which area remains?` }
+        : { kind: 'area', side: String(a), widths: [{ label: `${c}x`, w: 4, tone: 'unit', product: '?' }, { label: String(b), w: 2, product: '?' }] },
       solution: [`Multiply each term by ${a}: \`${a} \\cdot ${c}x = ${a * c}x\` and \`${a} \\cdot ${b} = ${a * b}\`.`, `\`${a}(${c}x ${s} ${b}) = ${a * c}x ${s} ${a * b}\``, `Test with \`x = 10\`: both sides give ${a * (10 * c + (minus ? -b : b))}.`],
     }
   }),
@@ -124,7 +126,7 @@ export const module3: Template[] = [
         { when: String(e + c), error: 'understanding', say: 'This is the amount after the first use. It is half of the start.' }],
         check: { expr: `x/2-${c}`, equals: String(e), say: `If the start is {v}, then {r} remain at the end. The text says ${e}.` } })],
       hints: ['What do you know for certain: the start or the end?', 'Go back through the story, one step at a time.', 'Draw the whole as two equal halves. One half is gone.', `Before the last use there were \`${e} + ${c}\`.`, `\`${e + c}\` is half of the start.`],
-      hintVisual: bars([['start', known(4, 'used first'), known(1.6, String(c)), unit(String(e), 2.4)]], '?'),
+      hintVisual: bars([['start', known(4, 'used first'), known(1.6, String(c)), known(2.4, String(e))]], '?'),
       solution: [`Undo the last use: \`${e} + ${c} = ${e + c}\`.`, `This is one half, so the start was \`2 \\cdot ${e + c} = ${start}\`.`, `Forward again: \`${start} \\div 2 - ${c} = ${e}\`.`],
     }
   }, { heuristics: ['Work backward'] }),
@@ -170,15 +172,16 @@ export const module3: Template[] = [
   }),
 
   family('eqv.order', 4, ['symbolic', 'numerical'], (r) => {
-    const a = r.int(20, 40), b = r.int(2, 6), c = r.int(2, 5)
+    const a = r.int(20, 40), c = r.int(2, 5), b = c + r.int(1, 4)
     return {
-      context: 'The same symbols, different values', params: { a, b, c }, domain: ANY, prompt: `Only the parentheses are different. Calculate each value.`,
+      context: 'The same symbols, different values', params: { a, b, c }, domain: ANY, prompt: 'Look at the two pairs. In each pair, only the parentheses are different. Calculate each value.',
       parts: [
         num(`\`${a} - ${b} \\cdot ${c}\``, a - b * c, { mistakes: [{ when: String((a - b) * c), error: 'symbols', say: 'Without parentheses, the multiplication comes first. The product is one block.' }] }),
         num(`\`(${a} - ${b}) \\cdot ${c}\``, (a - b) * c, { mistakes: [{ when: String(a - b * c), error: 'symbols', say: 'The parentheses say: calculate this difference first.' }] }),
+        num(`\`${a} - ${b} - ${c}\``, a - b - c, { mistakes: [{ when: String(a - b + c), error: 'symbols', say: 'Without parentheses, you calculate from left to right. Both numbers are removed.' }] }),
         num(`\`${a} - (${b} - ${c})\``, a - b + c, { mistakes: [{ when: String(a - b - c), error: 'symbols', say: `You removed both numbers. But you must remove only the difference \`${b} - ${c}\`. This is less than ${b}.` }] })],
       hints: ['What does each pair of parentheses collect into one number?', 'A multiplication binds more strongly than a subtraction.', 'Circle the part that you must calculate first in each line.', `First line: \`${a} - ${b * c}\`.`, `Second line: \`${a - b} \\cdot ${c}\`.`],
-      solution: [`\`${a} - ${b * c} = ${a - b * c}\``, `\`${a - b} \\cdot ${c} = ${(a - b) * c}\``, `\`${a} - (${b - c}) = ${a - b + c}\``],
+      solution: [`\`${a} - ${b * c} = ${a - b * c}\``, `\`${a - b} \\cdot ${c} = ${(a - b) * c}\``, `\`${a - b} - ${c} = ${a - b - c}\``, `\`${a} - (${b - c}) = ${a - b + c}\``],
     }
   }),
 

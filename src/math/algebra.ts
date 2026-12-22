@@ -161,16 +161,30 @@ export const evaluateText = (expr: string, at: Record<string, number | Rat> = {}
   )
 
 /** Values where two inequivalent expressions differ. This is the evidence shown to the learner. */
-export const counterexample = (a: Node, b: Node) => {
+/** Values where the two sides differ. It prefers small values for which `b` is a positive whole number. */
+export const counterexample = (a: Node, b: Node, like?: Record<string, number>) => {
   const names = [...variables(b, variables(a))].sort()
-  for (const base of [2, 3, 5, 10, 7]) {
-    const at = Object.fromEntries(names.map((v, i) => [v, Q.rat(base + i)]))
+  const test = (values: number[]) => {
+    const at = Object.fromEntries(names.map((v, i) => [v, Q.rat(values[i]!)]))
     try {
       const [x, y] = [evaluate(a, at), evaluate(b, at)]
-      if (!Q.eq(x, y)) return { at, first: x, second: y }
+      return Q.eq(x, y) ? null : { at, first: x, second: y }
     } catch {
-      /* undefined at this point: try the next one */
+      return null
     }
+  }
+  if (like && names.every((n) => n in like)) {
+    const found = test(names.map((n) => like[n]!))
+    if (found) return found
+  }
+  if (names.length === 1)
+    for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 20, 30, 50]) {
+      const found = test([n])
+      if (found && found.second.d === 1n && found.second.n > 0n) return found
+    }
+  for (const base of [2, 3, 5, 10, 7]) {
+    const found = test(names.map((_, k) => base + k))
+    if (found) return found
   }
   return null
 }
