@@ -1,11 +1,11 @@
 import katex from 'katex'
 import { describe, expect, it } from 'vitest'
-import { PILOT_SKILLS } from '../content/curriculum'
+import { INTUITION_SKILLS, PILOT_SKILLS } from '../content/curriculum'
 import { LESSONS } from '../content/lessons'
 import { exercise, fresh, hasTemplate, template } from '../content/registry'
 import { LESSON_PARTS } from '../content/types'
 import { competencyReport, DAY, demonstrated, moduleCriteria, review, skillReport } from './mastery'
-import { buildAssessment, buildSession, DIAGNOSTIC, dueSkills, nextDiagnostic, nextLesson, openSkills, pickFamily, touched, underway } from './plan'
+import { buildAssessment, buildSession, DIAGNOSTIC, diagnosticMost, dueSkills, LOOKS, looks, missesLooks, nextDiagnostic, nextLesson, openSkills, pickFamily, touched, underway } from './plan'
 import { type Attempt, initialState, type Mode, readState, type State } from './state'
 
 const T0 = Date.UTC(2027, 0, 1)
@@ -83,9 +83,9 @@ describe('diagnostic', () => {
     for (let id = nextDiagnostic(s); id; id = nextDiagnostic(s)) s.attempts = [...s.attempts, attempt(id, good(id), { mode: 'diagnostic', at: T0 })]
     return s
   }
-  it('asks 16 questions when the learner succeeds, and fewer when the learner does not', () => {
-    expect(answerAll(() => true).attempts).toHaveLength(16)
-    expect(answerAll(() => false).attempts).toHaveLength(10)
+  it('asks 23 questions when the learner succeeds, and fewer when the learner does not', () => {
+    expect(answerAll(() => true).attempts).toHaveLength(23)
+    expect(answerAll(() => false).attempts).toHaveLength(15)
   })
   it('starts at the first gap and skips demonstrated lessons', () => {
     expect(nextLesson(answerAll(() => false))!.id).toBe('parts')
@@ -97,8 +97,28 @@ describe('diagnostic', () => {
     s.attempts = [...s.attempts, ...run(['mod.linear#90', 'mod.linear#91'], () => false, { at: T0 + DAY })]
     expect(demonstrated(s).has('mod')).toBe(false)
   })
+  it('never announces fewer questions than it asks', () => {
+    for (const good of [() => true, () => false, (id: string) => id.length % 2 === 0]) {
+      const s = initialState()
+      let most = Infinity
+      for (let id = nextDiagnostic(s); id; id = nextDiagnostic(s)) {
+        expect(s.attempts.length + diagnosticMost(s)).toBeLessThanOrEqual(most)
+        most = s.attempts.length + diagnosticMost(s)
+        s.attempts = [...s.attempts, attempt(id, good(id), { mode: 'diagnostic', at: T0 })]
+      }
+      expect(most).toBe(s.attempts.length)
+    }
+  })
+  it('looks at every intuition skill once, also after an older result', () => {
+    expect(LOOKS.flat().map((t) => t.split('.')[0]).sort()).toEqual(INTUITION_SKILLS.map((k) => k.id).sort())
+    const s = answerAll(() => false)
+    expect(missesLooks({ ...s, diagnostic: 'done' })).toBe(false)
+    const old = { ...s, diagnostic: 'done' as const, attempts: s.attempts.filter((a) => PILOT_SKILLS.some((k) => k.id === a.skill)) }
+    expect(missesLooks(old)).toBe(true)
+    expect(diagnosticMost(old)).toBe(7)
+  })
   it('has machine-checked questions only', () => {
-    for (const id of DIAGNOSTIC.flat()) expect(exercise(`${id}#1`).parts.some((p) => p.kind === 'explain'), id).toBe(false)
+    for (const id of [...DIAGNOSTIC, ...LOOKS].flat()) expect(exercise(`${id}#1`).parts.some((p) => p.kind === 'explain'), id).toBe(false)
   })
 })
 
@@ -106,6 +126,7 @@ describe('sessions', () => {
   const done = (ids: string[]): State => ({ ...initialState(), lessons: Object.fromEntries(ids.map((id) => [id, { block: 12, done: true, notes: {} }])) })
   it('starts a new learner with a lesson and no review', () => {
     const p = buildSession(initialState(), T0)
+    expect(p.warmup.length).toBeGreaterThan(1)
     expect(p).toMatchObject({ retrieval: [], practice: [], mixed: [], lesson: 'parts' })
   })
   it('reviews due skills, practices weak skills and never repeats an exercise', () => {
@@ -119,6 +140,17 @@ describe('sessions', () => {
     expect(p.practice.length).toBeGreaterThan(2)
     expect(p.mixed.length).toBeGreaterThan(0)
     expect(p.mixed.every((i) => (i.mode as Mode) === 'mixed')).toBe(true)
+  })
+  it('warms up with the intuition skills that the learner used least', () => {
+    const s = withAttempts(attempt('est.dots#1', true), attempt('mag.line#1', true))
+    expect(looks(s).slice(-2).sort()).toEqual(['est', 'mag'])
+    const skills = buildSession(s, T0 + DAY).warmup.map((i) => exercise(i.exercise).skill)
+    expect(new Set(skills).size).toBe(skills.length)
+    expect(skills).not.toContain('est')
+  })
+  it('reads a session from before the warm-up', () => {
+    const { warmup: _, ...old } = buildSession(initialState(), T0)
+    expect(readState(JSON.parse(JSON.stringify({ ...initialState(), session: old })), hasTemplate).session).toMatchObject({ warmup: [], lesson: 'parts' })
   })
   it('only practices skills that the learner has met', () => expect(openSkills(done(['parts']))).toEqual(['pw', 'cmp']))
   it('climbs after success and steps down after two failures', () => {

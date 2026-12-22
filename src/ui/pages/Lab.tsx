@@ -1,9 +1,10 @@
 import { type ReactNode, useId, useState } from 'react'
+import { vessels } from '../../content/exercises/intuition'
 import { bars, extra, unit, units } from '../../content/exercises/kit'
 import { Rich, Tex } from '../Rich'
 import { Balance, Visual } from '../Visual'
 
-const TOOLS = [['bars', 'Bar model', BarLab], ['balance', 'Balance', BalanceLab], ['line', 'Number line', LineLab], ['area', 'Area', AreaLab], ['graph', 'Table and graph', GraphLab]] as const
+const TOOLS = [['bars', 'Bar model', BarLab], ['balance', 'Balance', BalanceLab], ['line', 'Number line', LineLab], ['area', 'Area', AreaLab], ['graph', 'Table and graph', GraphLab], ['filling', 'Filling', FillingLab], ['chance', 'Chance', ChanceLab]] as const
 
 export const LabPage = ({ tool }: { tool: string }) => {
   const [id, , Tool] = TOOLS.find(([t]) => t === tool) ?? TOOLS[0]
@@ -25,6 +26,27 @@ const Tool = ({ controls, children, question }: { controls: ReactNode; children:
 const exact = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-9
 const fmt = (n: number) => (exact(n) ? String(Math.round(n * 100) / 100) : n.toFixed(2))
 const signed = (n: number) => (n < 0 ? `- ${-n}` : `+ ${n}`)
+
+const GLASS = { straight: 'Straight', opening: 'Wide at the top', closing: 'Wide at the bottom', waist: 'Narrow in the middle', belly: 'Wide in the middle' } as const
+function FillingLab() {
+  const [form, setForm] = useState<keyof typeof GLASS>('waist'), [narrow, setNarrow] = useState(2), [wide, setWide] = useState(8)
+  return (
+    <Tool question="Draw your prediction of the graph on paper before you move the water. Then find a glass whose graph begins flat and ends steep."
+      controls={<><fieldset><legend>Glass</legend><div className="options">{(Object.keys(GLASS) as (keyof typeof GLASS)[]).map((k) => <label key={k} className="option"><input type="radio" name="glass" checked={form === k} onChange={() => setForm(k)} /><span>{GLASS[k]}</span></label>)}</div></fieldset><Slider label="Narrow width" value={narrow} min={1} max={5} on={setNarrow} /><Slider label="Wide width" value={wide} min={6} max={9} on={setWide} /></>}>
+      <Visual v={{ kind: 'vessel', widths: vessels(narrow, wide, wide)[form].widths, live: true }} />
+    </Tool>
+  )
+}
+
+function ChanceLab() {
+  const [p, setP] = useState(50), [a, setA] = useState(10), [b, setB] = useState(200)
+  return (
+    <Tool question="Predict which row is wider, then run the series. How many tries does one series need, so that its result is almost never more than 5% away?"
+      controls={<><Slider label="Chance of a success, in %" value={p} min={5} max={95} on={setP} /><Slider label="Row A: tries in one series" value={a} min={1} max={50} on={setA} /><Slider label="Row B: tries in one series" value={b} min={50} max={1000} on={setB} /></>}>
+      <Visual key={`${p}/${a}/${b}`} v={{ kind: 'trials', event: 'success', runs: [{ name: `Row A: ${a} ${a === 1 ? 'try' : 'tries'}`, p: p / 100, size: a }, { name: `Row B: ${b} tries`, p: p / 100, size: b }], caption: 'Each point is one complete series.' }} />
+    </Tool>
+  )
+}
 
 function BarLab() {
   const [k, setK] = useState(3), [d, setD] = useState(0), [T, setT] = useState(80)

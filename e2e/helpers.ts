@@ -21,7 +21,8 @@ export const solve = async (page: Page, e: Exercise) => {
       for (let k = 0; k < units; k++) await row.getByRole('button', { name: /units: one more/ }).click()
       for (let k = 0; k < extra; k++) await row.getByRole('button', { name: /extra: one more/ }).click()
     }
-    if (a.text) await textbox(box).fill(a.text)
+    if (p.kind === 'place') await box.getByRole('slider').fill(a.text)
+    else if (a.text) await textbox(box).fill(a.text)
   }
 }
 export const textbox = (box: Locator) => box.getByRole('textbox').first()

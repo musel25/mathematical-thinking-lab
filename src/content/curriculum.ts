@@ -180,6 +180,26 @@ int.gen | Extend a solved problem | int.pick | G43
 int.model | Complete a full modeling cycle | fun.fit sys.app ineq.app | O3.1`),
 ]
 
-export const SKILLS = Object.fromEntries(MODULES.flatMap((m) => m.skills.map((s) => [s.id, s]))) as Record<string, Skill>
+/** Runs beside the modules from the first day. It has no lessons: the learner looks, predicts and then tries. */
+export const INTUITION: Module = mod(0, 0, 'Mathematical intuition', 'See, estimate and predict before you calculate.', '', `
+est | Estimate an amount | | F5
+mag | Feel how large a number is | | G17
+shp | See shapes and how they change | | F11 A11.2
+pat | See how a pattern grows | | F6 A15.1
+cha | Predict how things change together | | O4.1 A13.3
+luk | Judge chance | | A14.5
+sta | Find what stays the same | | F7 A15.3`)
+export const INTUITION_TEXT: Record<string, string> = {
+  est: 'How many are there? About how much is it? You look for a good size, not for an exact result.',
+  mag: 'Is a million close to a billion? You place numbers and follow things that double.',
+  shp: 'You cut, stretch and compare shapes. Which one is larger, and what happens to its edge?',
+  pat: 'You see three figures, and you predict the hundredth one.',
+  cha: 'Water rises, a person rides home, more people share the work. You predict the picture before you have a formula.',
+  luk: 'Which wheel is better? Is a tail “due” after six heads? You judge, and then you run the experiment.',
+  sta: 'Everything moves, but one thing does not change. When you find it, a hard question becomes easy.',
+}
+
+export const SKILLS = Object.fromEntries([...MODULES, INTUITION].flatMap((m) => m.skills.map((s) => [s.id, s]))) as Record<string, Skill>
 export const PILOT_SKILLS = MODULES.filter((m) => PILOT.includes(m.n)).flatMap((m) => m.skills)
-export const moduleOf = (skill: string) => MODULES[SKILLS[skill]!.module - 1]!
+export const INTUITION_SKILLS = INTUITION.skills
+export const moduleOf = (skill: string) => MODULES[SKILLS[skill]!.module - 1] ?? INTUITION

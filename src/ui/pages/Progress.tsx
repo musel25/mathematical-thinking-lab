@@ -26,7 +26,7 @@ export const ProgressPage = () => {
     <div className="page">
       <h1>Progress</h1>
       <p className="lead">{weak ? <>Your sessions now give more weight to <b>{COMPETENCIES[weak].toLowerCase()}</b>.</> : 'The question behind this page is: can you solve new problems on your own?'}</p>
-      <h2>Ten competencies</h2>
+      <h2>Eleven competencies</h2>
       <p>Share of new problems that you solved at the first attempt and without hints. The last 12 problems of each competency count. An empty bar means that there is not enough evidence yet.</p>
       <ul className="meters">
         {report.map((c) => <li key={c.id}><span>{COMPETENCIES[c.id]}</span><span className="meter" aria-hidden="true">{c.rate !== null && <i style={{ width: `${100 * c.rate}%` }} />}</span><span className="value">{c.rate === null ? `Too early: ${c.items} of ${MIN_EVIDENCE} problems` : `${c.good} of ${c.items}`}</span></li>)}

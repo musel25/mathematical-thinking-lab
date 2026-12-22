@@ -187,3 +187,21 @@ describe('findings of the third design council', () => {
     }
   })
 })
+
+describe('places and estimates', () => {
+  const line = { kind: 'place' as const, label: '', min: 0, max: 1000, ends: ['0', '1,000'] as [string, string], answer: 300, slack: 0.06, say: 'Mark the middle first.' }
+  const size = { kind: 'estimate' as const, label: '', answer: 10_000, factor: 3, say: 'Check each fact.' }
+  const at = (text: string) => grade(line, { text }), about = (text: string) => grade(size, { text })
+  it('accept every good place and give a direction without the answer', () => {
+    expect(at('250').status).toBe('correct')
+    expect(at('')).toMatchObject({ status: 'unreadable' })
+    expect(at('700')).toMatchObject({ status: 'wrong', say: expect.stringContaining('much too far to the right') })
+    expect(JSON.stringify(at('700'))).not.toContain('300')
+  })
+  it('accept products, commas and words for large numbers', () => {
+    for (const t of ['10000', '10,000', '12 thousand', '60*24*7', '0.02 million']) expect(about(t).status, t).toBe('correct')
+    expect(about('1,000')).toMatchObject({ status: 'wrong', say: expect.stringContaining('too small, by a factor of more than 10') })
+    expect(about('3 million')).toMatchObject({ status: 'wrong', say: expect.stringContaining('more than 100') })
+    for (const t of ['a lot', '-5', '0', 'x']) expect(about(t).status, t).toBe('unreadable')
+  })
+})

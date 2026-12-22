@@ -10,7 +10,7 @@ import { type Mode, type PartResult, unaided } from '../engine/state'
 import { parse, previewLatex, variables } from '../math/parser'
 import { Inline, Rich, Tex } from './Rich'
 import { getState, keep, record } from './store'
-import { Visual } from './Visual'
+import { Picture, Visual } from './Visual'
 
 /* ---------- Inputs ---------- */
 
@@ -47,6 +47,19 @@ const PartInput = ({ part, value, onChange, disabled, describedBy }: InputProps)
     case 'set': return text()
     case 'system': return text({ multiline: true, hint: Object.entries(part.unknowns).map(([k, v]) => `${k}: ${v}`).join(' · ') })
     case 'explain': return text({ multiline: true, rows: 5, plain: true })
+    case 'estimate': return text({ hint: 'A number or a product, for example 60 * 24. There is a range of good answers.' })
+    case 'place': {
+      const at = (100 * (Number(value.text) - part.min)) / (part.max - part.min)
+      return (
+        <>
+          <label htmlFor={id}><Inline>{part.label}</Inline></label>
+          <div className={`placing${value.text ? '' : ' untouched'}`}>
+            <input id={id} type="range" min={part.min} max={part.max} step="any" value={value.text || (part.min + part.max) / 2} disabled={disabled} aria-describedby={describedBy} aria-valuetext={value.text ? `${Math.round(at)}% of the line` : 'not placed yet'} onChange={(e) => onChange({ ...value, text: e.target.value })} />
+            <span>{part.ends[0]}</span><span>{part.ends[1]}</span>
+          </div>
+        </>
+      )
+    }
     case 'model':
       return (
         <fieldset>
@@ -62,7 +75,7 @@ const PartInput = ({ part, value, onChange, disabled, describedBy }: InputProps)
       return (
         <fieldset aria-describedby={describedBy}>
           <legend><Inline>{part.label}</Inline></legend>
-          <div className="options">{part.options.map((o, i) => <label key={i} className="option"><input type="radio" name={id} checked={value.choice === i} disabled={disabled} onChange={() => onChange({ ...value, choice: i })} /><span><Inline>{o.text}</Inline></span></label>)}</div>
+          <div className={part.options.some((o) => o.visual) ? 'options pictures' : 'options'}>{part.options.map((o, i) => <label key={i} className="option"><input type="radio" name={id} checked={value.choice === i} disabled={disabled} onChange={() => onChange({ ...value, choice: i })} /><span><Inline>{o.text}</Inline>{o.visual && <Picture v={o.visual} />}</span></label>)}</div>
         </fieldset>
       )
     case 'find-error':
@@ -114,6 +127,7 @@ export const givenText = (p: Part, a: Answer): string => {
   if (p.kind === 'bars') return (a.bars ?? []).map(([u, e], i) => `${p.rows[i]!.label}: ${u} units${e ? ` and ${e} extra` : ''}`).join('; ')
   if (p.kind === 'counterexample') return Object.entries(a.values ?? {}).map(([k, v]) => `${k} = ${v}`).join(', ')
   if (p.kind === 'model') return `${a.text}${a.choice === undefined ? '' : `  (x is ${p.options[a.choice]!.define})`}`
+  if (p.kind === 'place') return a.text && `a point near ${Number(Number(a.text).toPrecision(2)).toLocaleString('en-US')}`
   return a.text
 }
 
@@ -122,7 +136,7 @@ export const givenText = (p: Part, a: Answer): string => {
 const TITLE = { correct: 'Correct', almost: 'Almost there', unreadable: 'Not checked yet', review: 'Now assess your own text' } as const
 const Feedback = ({ v, id }: { v: Verdict | null; id: string }) => (
   <div id={id} role="status" className={v ? `feedback ${v.status}` : 'feedback-empty'}>
-    {v && <><strong>{v.status === 'wrong' ? ERRORS[v.error] : TITLE[v.status]}</strong><Rich>{v.say}</Rich></>}
+    {v && <><strong>{v.status === 'wrong' ? ERRORS[v.error] : TITLE[v.status]}</strong><Rich>{v.status === 'correct' ? v.say.replace(/^Correct\.\s*/, '') : v.say}</Rich></>}
   </div>
 )
 
@@ -175,7 +189,9 @@ const Problem = ({ e, mode, exam, heading: Heading, footer }: { e: Exercise; mod
   const uid = useId()
 
   const wins = evidence(getState(), e.skill).filter(unaided).length
-  const guided = ['lesson', 'practice'].includes(mode) && wins < 4
+  // A quick look needs no plan.
+  const intuitive = SKILLS[e.skill]!.module === 0
+  const guided = !intuitive && ['lesson', 'practice'].includes(mode) && wins < 4
   const hidden = ['mixed', 'assessment', 'challenge', 'diagnostic', 'review'].includes(mode) && !finished
 
   const save = (now: { closed?: boolean[]; hints?: number; misses?: number }) =>
@@ -248,7 +264,7 @@ const Problem = ({ e, mode, exam, heading: Heading, footer }: { e: Exercise; mod
     <article className="exercise" data-exercise={e.id}>
       <header>
         <Heading className="context">{e.context}</Heading>
-        {!hidden && <p className="meta">{SKILLS[e.skill]!.name} · {LEVELS[e.level - 1]}</p>}
+        {!hidden && <p className="meta">{SKILLS[e.skill]!.name}{!intuitive && ` · ${LEVELS[e.level - 1]}`}</p>}
       </header>
       <Rich>{e.prompt}</Rich>
       {e.visual && <Visual v={e.visual} />}
@@ -286,6 +302,7 @@ const Problem = ({ e, mode, exam, heading: Heading, footer }: { e: Exercise; mod
 
       {finished && !exam && (
         <section className="after">
+          {e.after && <><h3>{e.after.kind === 'trials' || e.after.kind === 'vessel' ? 'Try it' : 'Look again'}</h3><Visual v={e.after} /></>}
           {shown && <p>The complete reasoning follows. Read it slowly. After that, a new problem with the same structure shows you if it is clear.</p>}
           <details open={shown}>
             <summary>The full reasoning</summary>

@@ -4,6 +4,7 @@ import { lesson } from '../content/lessons'
 import { AccountPage, WelcomePage } from './pages/Account'
 import { AssessmentPage, DiagnosticPage, PracticePage } from './pages/Exams'
 import { ChallengesPage, ErrorsPage } from './pages/Collections'
+import { IntuitionPage } from './pages/Intuition'
 import { LabPage } from './pages/Lab'
 import { LessonPage } from './pages/Lesson'
 import { MapPage } from './pages/Map'
@@ -11,7 +12,7 @@ import { ProgressPage, SettingsPage } from './pages/Progress'
 import { TodayPage } from './pages/Today'
 import { useAccount, useProblem, useRoute } from './store'
 
-const NAV = [['', 'Today'], ['map', 'Curriculum'], ['lab', 'Laboratory'], ['challenges', 'Challenges'], ['errors', 'Error notebook'], ['progress', 'Progress'], ['settings', 'Settings']] as const
+const NAV = [['', 'Today'], ['intuition', 'Intuition'], ['map', 'Curriculum'], ['lab', 'Laboratory'], ['challenges', 'Challenges'], ['errors', 'Error notebook'], ['progress', 'Progress'], ['settings', 'Settings']] as const
 
 const SYNC = { saved: 'Progress saved', saving: 'Saving…', offline: 'No connection', 'signed-out': 'Sign in again' } as const
 
@@ -35,7 +36,7 @@ export const App = () => {
   }, [key])
 
   const known: Record<string, () => ReactNode> = {
-    '': () => <TodayPage />, map: () => <MapPage view={arg} />, lab: () => <LabPage tool={arg} />, challenges: () => <ChallengesPage id={arg} />, errors: () => <ErrorsPage />,
+    '': () => <TodayPage />, intuition: () => <IntuitionPage view={arg} />, map: () => <MapPage view={arg} />, lab: () => <LabPage tool={arg} />, challenges: () => <ChallengesPage id={arg} />, errors: () => <ErrorsPage />,
     progress: () => <ProgressPage />, settings: () => <SettingsPage />, account: () => <AccountPage key={account?.username} />, welcome: () => <WelcomePage key={arg} token={arg} />, diagnostic: () => <DiagnosticPage />,
     lesson: () => (lesson(arg) ? <LessonPage key={arg} id={arg} /> : <Missing />),
     practice: () => (SKILLS[arg] && SKILLS[arg].module <= 4 ? <PracticePage key={arg} skill={arg} /> : <Missing />),

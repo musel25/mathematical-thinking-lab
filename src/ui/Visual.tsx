@@ -1,4 +1,5 @@
 import type { Visual as V } from '../content/types'
+import { Curve, Dots as Cloud, Shapes, Spinners, Trials, Vessel } from './Pictures'
 import { Inline } from './Rich'
 
 const Bars = ({ v }: { v: Extract<V, { kind: 'bars' }> }) => {
@@ -124,9 +125,27 @@ const describe = (v: V): string => {
   return ''
 }
 
+export const Picture = ({ v }: { v: V }) => {
+  switch (v.kind) {
+    case 'bars': return <Bars v={v} />
+    case 'line': return <Line v={v} />
+    case 'balance': return <Balance left={v.left} right={v.right} />
+    case 'table': return <Table v={v} />
+    case 'array': return <Turned v={v} />
+    case 'twins': return <Twins />
+    case 'area': return <Area v={v} />
+    case 'dots': return <Cloud v={v} />
+    case 'shapes': return <Shapes v={v} />
+    case 'curve': return <Curve v={v} />
+    case 'vessel': return <Vessel v={v} />
+    case 'spinners': return <Spinners v={v} />
+    case 'trials': return <Trials v={v} />
+  }
+}
+
 export const Visual = ({ v }: { v: V }) => (
   <figure className="visual">
-    {v.kind === 'bars' ? <Bars v={v} /> : v.kind === 'line' ? <Line v={v} /> : v.kind === 'balance' ? <Balance left={v.left} right={v.right} /> : v.kind === 'table' ? <Table v={v} /> : v.kind === 'array' ? <Turned v={v} /> : v.kind === 'twins' ? <Twins /> : <Area v={v} />}
+    <Picture v={v} />
     {v.caption && <figcaption><Inline>{v.caption}</Inline></figcaption>}
   </figure>
 )

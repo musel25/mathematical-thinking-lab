@@ -1,4 +1,4 @@
-import { PILOT_SKILLS, SKILLS } from '../content/curriculum'
+import { INTUITION_SKILLS, PILOT_SKILLS, SKILLS } from '../content/curriculum'
 import { LESSONS } from '../content/lessons'
 import { exercise, fresh, isFixed, TEMPLATES } from '../content/registry'
 import type { Competency, Lesson, Template } from '../content/types'
@@ -28,19 +28,33 @@ export const DIAGNOSTIC: string[][] = [
   ['dis.expand', 'bal.both', 'inv.number', 'ctr.claim'],
   ['trn.phrases', 'mod.linear', 'lik.minus', 'gen.share'],
 ]
-/** Next question, or null at the end. After a difficult module, later modules ask two questions only. */
-export const nextDiagnostic = (s: State): string | null => {
+/** One look at each intuition skill. They stand between the modules, so that the diagnostic does not feel like one long list of equations. */
+export const LOOKS: string[][] = [['shp.cover', 'mag.double'], ['cha.fill', 'est.product'], ['pat.figures', 'luk.series'], ['sta.match']]
+
+/** Questions that are still open, and the largest number of questions that can remain. */
+const plannedDiagnostic = (s: State): { next: string | null; most: number } => {
   const done = s.attempts.filter((a) => a.mode === 'diagnostic')
   const find = (t: string) => done.find((a) => a.exercise.startsWith(`${t}#`))
-  let short = false
-  for (const group of DIAGNOSTIC) {
-    const ask = short ? group.slice(0, 2) : group
-    const open = ask.find((t) => !find(t))
-    if (open) return fresh(open, touched(s))
-    if (ask.filter((t) => unaided(find(t)!)).length <= 1) short = true
-  }
-  return null
+  const open: string[] = []
+  let possible = 0
+  DIAGNOSTIC.forEach((group, i) => {
+    const [first, second] = [group.slice(0, 2), group.slice(2)]
+    // The second pair is only for a learner who solves the first pair.
+    const failed = first.some((t) => find(t) && !unaided(find(t)!))
+    const ready = first.every((t) => find(t)) && !failed
+    open.push(...[...LOOKS[i]!, ...first, ...(ready ? second : [])].filter((t) => !find(t)))
+    if (!ready && !failed) possible += second.length
+  })
+  return { next: open[0] ?? null, most: open.length + possible }
 }
+export const nextDiagnostic = (s: State): string | null => {
+  const { next } = plannedDiagnostic(s)
+  return next && fresh(next, touched(s))
+}
+export const diagnosticMost = (s: State): number => plannedDiagnostic(s).most
+/** True for a result from before the intuition questions existed. */
+export const missesLooks = (s: State): boolean =>
+  s.diagnostic === 'done' && LOOKS.flat().some((t) => !s.attempts.some((a) => a.mode === 'diagnostic' && a.exercise.startsWith(`${t}#`)))
 
 /* ---------- Choice of exercises ---------- */
 
@@ -90,6 +104,12 @@ export const openSkills = (s: State): string[] => {
 export const dueSkills = (s: State, now: number): string[] =>
   openSkills(s).map((k) => ({ k, r: review(s, k) })).filter(({ r }) => r && r.due <= now).sort((a, b) => a.r!.due - b.r!.due).map(({ k }) => k)
 
+/** Intuition skills, from the least used to the most used. They are always open. */
+export const looks = (s: State): string[] => {
+  const used = (k: string) => s.attempts.filter((a) => a.skill === k)
+  return INTUITION_SKILLS.map((k) => k.id).sort((a, b) => used(a).length - used(b).length || (used(a).at(-1)?.at ?? 0) - (used(b).at(-1)?.at ?? 0))
+}
+
 /** Minutes for one exercise. The learner's own speed corrects the estimate after ten exercises. */
 export const minutesFor = (s: State, level: number): number => {
   const base = (l: number) => (l <= 2 ? 2 : l <= 5 ? 3 : 5)
@@ -127,9 +147,10 @@ export const buildSession = (s: State, now: number): Session => {
   const rest = open.filter((k) => !due.includes(k) && !recentFirst.slice(0, 3).includes(k))
   return {
     startedAt: now,
+    warmup: fill(looks(s), (target === 'intuition' ? 8 : 5) * share, 'mixed', null),
     retrieval: fill(due, 10 * share, 'review', null),
     lesson: nextLesson(s)?.id ?? null,
-    practice: fill(recentFirst.slice(0, 3), 20 * share, 'practice', target, 4),
+    practice: fill(recentFirst.slice(0, 3), 15 * share, 'practice', target, 4),
     // Neighbors come from different modules when possible, so that the lesson does not reveal the method.
     mixed: fill(rest.toSorted((a, b) => hashDay(a, now) - hashDay(b, now)), 10 * share, 'mixed', target),
     done: [],

@@ -1,22 +1,23 @@
 import { useState } from 'react'
 import { lesson } from '../../content/lessons'
 import { DAY } from '../../engine/mastery'
-import { buildSession, dueSkills, nextLesson, openSkills } from '../../engine/plan'
+import { buildSession, dueSkills, missesLooks, nextLesson, openSkills } from '../../engine/plan'
 import type { Session, SessionItem } from '../../engine/state'
 import { go, update, useStore } from '../store'
 import { BatBall } from '../Visual'
 import { Work } from '../Work'
 
 const PHASES = [
+  ['warmup', 'Look', 5, 'See, estimate and predict. Do not calculate first.'],
   ['retrieval', 'Retrieve', 10, 'Older ideas, without looking back at your notes.'],
   ['lesson', 'Discover', 15, 'One new idea, from a situation to a rule.'],
-  ['practice', 'Vary', 20, 'The structures that you are learning now.'],
+  ['practice', 'Vary', 15, 'The structures that you are learning now.'],
   ['mixed', 'Choose', 10, 'Mixed problems. You decide the method.'],
   ['reflect', 'Reflect', 5, 'Say what you learned and what is still unclear.'],
 ] as const
 type Phase = (typeof PHASES)[number][0]
 
-const itemsOf = (s: Session, p: Phase): SessionItem[] => (p === 'retrieval' ? s.retrieval : p === 'practice' ? s.practice : p === 'mixed' ? s.mixed : [])
+const itemsOf = (s: Session, p: Phase): SessionItem[] => (p === 'warmup' ? s.warmup : p === 'retrieval' ? s.retrieval : p === 'practice' ? s.practice : p === 'mixed' ? s.mixed : [])
 const phaseDone = (s: Session, p: Phase) => (p === 'lesson' ? !s.lesson || s.done.includes('lesson') : p === 'reflect' ? s.reflected : itemsOf(s, p).every((i) => s.done.includes(i.exercise)))
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
 
@@ -39,7 +40,7 @@ const Welcome = ({ open }: { open: boolean }) => (
       <a className="button primary" href="#/diagnostic">{open ? 'Continue to find your starting point' : 'Find your starting point'}</a>
       <a className="button" href="#/lesson/parts">Start with the first lesson</a>
     </div>
-    <p className="meta">The starting point takes 16 questions or fewer. You can say “I do not know this yet” at any time. This is useful information, not a failure.</p>
+    <p className="meta">The starting point takes 15 to 23 short questions: pictures, estimates, chance and patterns, and also situations that you write as equations. You can say “I do not know this yet” at any time. This is useful information, not a failure.</p>
   </div>
 )
 
@@ -88,6 +89,7 @@ const Plan = () => {
         <button className="primary" onClick={() => update((x) => ({ session: buildSession(x, Date.now()) }))}>Start the session</button>
         {next && <a className="button" href={`#/lesson/${next.id}`}>Open the lesson only</a>}
       </div>
+      {missesLooks(s) && <p>The starting point has a new part about mathematical intuition. <a href="#/diagnostic">Continue with the new part</a></p>}
     </div>
   )
 }

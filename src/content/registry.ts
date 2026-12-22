@@ -1,6 +1,7 @@
 import { coincides } from '../engine/grade'
 import { SKILLS } from './curriculum'
 import { challenges } from './exercises/challenges'
+import { intuition } from './exercises/intuition'
 import { module1 } from './exercises/m1'
 import { module2 } from './exercises/m2'
 import { module3 } from './exercises/m3'
@@ -8,7 +9,7 @@ import { module4 } from './exercises/m4'
 import { projects } from './exercises/projects'
 import type { Exercise, Rng, Template } from './types'
 
-export const TEMPLATES: Template[] = [...module1, ...module2, ...module3, ...module4, ...challenges, ...projects]
+export const TEMPLATES: Template[] = [...module1, ...module2, ...module3, ...module4, ...challenges, ...projects, ...intuition]
 const byId = new Map(TEMPLATES.map((t) => [t.id, t]))
 export const template = (id: string): Template => {
   const t = byId.get(id)
@@ -60,7 +61,7 @@ export const face = (id: string): string => {
   let f = faces.get(id)
   if (!f) {
     const e = exercise(id)
-    f = JSON.stringify([e.prompt, e.visual, e.parts.map((p) => [p.label, p.kind === 'find-error' ? p.steps : ''])])
+    f = JSON.stringify([e.prompt, e.visual, e.parts.map((p) => [p.label, p.kind === 'find-error' ? p.steps : p.kind === 'place' ? [p.min, p.max] : ''])])
     faces.set(id, f)
   }
   return f

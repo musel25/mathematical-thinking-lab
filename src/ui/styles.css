@@ -138,6 +138,39 @@ svg text { font: 600 15px 'Atkinson Hyperlegible Next Variable', sans-serif; fil
 .grid thead th { background: #d6e2df; }
 .grid td { min-width: 3rem; }
 
+/* Pictures for intuition */
+.cloud, .trials { width: 100%; max-width: 34rem; }
+.cloud { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--radius); }
+.cloud circle { fill: var(--ink); }
+.cloud .marked { fill: var(--known); stroke: var(--ink); stroke-width: 1.5; }
+.shapes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.25rem 2.25rem; }
+.shapes > div { display: grid; justify-items: center; gap: 0.4rem; max-width: 100%; font-weight: 600; }
+.shapes svg { display: block; max-width: 100%; }
+.tone { stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; fill: var(--known); }
+.tone.unit { fill: var(--unit); }
+.tone.extra { fill: var(--extra); }
+.tone.ghost { fill: var(--surface); }
+.paper { stroke: var(--ink); stroke-opacity: 0.22; pointer-events: none; }
+.curve { width: 100%; max-width: 30rem; }
+.curve text { font-weight: 400; font-size: 12px; }
+.axis.open { fill: none; }
+.glass { width: 11rem; max-width: 100%; }
+.wall { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.water { fill: var(--known); }
+.needle { fill: var(--ink); }
+.filling { max-width: 36rem; }
+.filling > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; align-items: end; }
+.trials p { margin: 0.75rem 0 0; }
+.trials circle { fill: var(--action); fill-opacity: 0.75; }
+.options.pictures { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.controls fieldset { margin-bottom: 1rem; }
+.filling .curve text { font-size: 15px; }
+.option .curve text { font-size: 19px; }
+.bars-row:only-child:has(.bars-label:empty) { grid-template-columns: minmax(0, 1fr); }
+.option svg { display: block; margin-top: 0.4rem; }
+.placing { display: flex; flex-wrap: wrap; justify-content: space-between; max-width: 36rem; font-weight: 600; }
+.placing.untouched input { opacity: 0.55; }
+
 /* Exercise */
 .exercise { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: clamp(1rem, 3vw, 2rem); margin: 1.5rem 0; }
 .exercise header { margin-bottom: 1rem; }
@@ -280,6 +313,15 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .tag { display: flex; gap: 0.5rem; align-items: center; padding: 0.1rem 0; }
 .tag .seg { width: 1rem; height: 0.8rem; }
 
+/* Intuition */
+.looks { list-style: none; padding: 0; margin: 1.5rem 0; }
+.looks li { display: flex; justify-content: space-between; gap: 0.35rem 1.5rem; padding: 0.9rem 0; border-top: 1px solid var(--line); }
+.looks a { font-weight: 600; }
+.looks p { margin: 0.15rem 0 0; }
+.looks > li > .meta { flex: none; }
+.looks .mark { flex: 0 0 7rem; }
+.looks .mark + div { flex: 1; }
+
 /* Evidence */
 .mark { display: inline-block; font-weight: 700; font-size: 0.9375rem; color: var(--soft); }
 .mark::before { content: ''; display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.45rem; border: 1.5px dashed var(--soft); border-radius: 3px; }
@@ -374,6 +416,8 @@ blockquote { margin: 1rem 0; padding: 1rem 1.25rem; background: var(--surface); 
   .module-rod .seg { flex: 0 1 1.9rem; min-width: 0; }
   .module-body { padding-left: 0.75rem; padding-right: 0.75rem; }
   .guide dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .looks li { flex-direction: column; }
+  .looks .mark, .looks .mark + div { flex: none; }
   .opening-text { font-size: 1.25rem; }
   .grid th, .grid td { padding: 0.45rem 0.6rem; }
 }

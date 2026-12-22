@@ -3,6 +3,7 @@
  * Text fields accept `latex` between backticks and **bold**.
  */
 export const COMPETENCIES = {
+  intuition: 'Mathematical intuition',
   numerical: 'Numerical intuition',
   visual: 'Visual representation',
   translation: 'Mathematical translation',
@@ -43,6 +44,20 @@ export const LEVELS = [
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
 
 export type Tone = 'known' | 'unit' | 'extra' | 'ghost'
+export type Point = [x: number, y: number]
+/** A figure on squared paper. All panels of one picture have the same scale. */
+export interface Panel {
+  label?: string
+  w: number
+  h: number
+  polys: { points: Point[]; tone: Tone }[]
+}
+/** One chance experiment: `size` tries, each with the probability `p`. */
+export interface Trial {
+  name: string
+  p: number
+  size: number
+}
 export type Visual =
   | { kind: 'bars'; rows: { label: string; parts: { w: number; label?: string; tone: Tone }[] }[]; total?: string; caption?: string }
   | { kind: 'line'; min: number; max: number; marks: { at: number; label: string }[]; jumps?: { from: number; to: number; label: string }[]; caption?: string }
@@ -53,6 +68,14 @@ export type Visual =
   /** The two versions of the bat-and-ball problem, drawn to scale with the same total. */
   | { kind: 'twins'; caption?: string }
   /** With `ratio` (length divided by height), the rectangle is drawn to scale. */
+  | { kind: 'dots'; n: number; seed: number; marked?: number; caption?: string }
+  /** `about` is the text for a screen reader. */
+  | { kind: 'shapes'; panels: Panel[]; about: string; caption?: string }
+  | { kind: 'curve'; points: Point[]; x: string; y: string; about: string; xs?: number[]; ys?: number[]; caption?: string }
+  /** A vessel from the side: the widths from the bottom to the top. */
+  | { kind: 'vessel'; widths: number[]; live?: boolean; caption?: string }
+  | { kind: 'spinners'; panels: { label: string; parts: Tone[] }[]; caption?: string }
+  | { kind: 'trials'; event: string; runs: Trial[]; caption?: string }
   | { kind: 'area'; ratio?: number; side: string; widths: { label: string; w: number; product: string; tone?: Tone }[]; caption?: string }
 
 export interface Mistake {
@@ -86,7 +109,11 @@ export type Part = PartBase &
     | { kind: 'system'; unknowns: Record<string, string>; equations: string[] }
     | { kind: 'set'; answer: number[]; rule: string }
     | { kind: 'bars'; rows: { label: string; units: number; extra: number; why: string }[] }
-    | { kind: 'choice'; options: { text: string; correct?: boolean; error?: ErrorKind; say: string }[] }
+    /** A point on a line without numbers in between. `slack` is a share of the complete line. */
+    | { kind: 'place'; min: number; max: number; ends: [string, string]; answer: number; slack: number; say: string }
+    /** An estimate is good when it is at most `factor` times too large or too small. */
+    | { kind: 'estimate'; answer: number; factor: number; say: string }
+    | { kind: 'choice'; options: { text: string; visual?: Visual; correct?: boolean; error?: ErrorKind; say: string }[] }
     | { kind: 'find-error'; steps: string[]; wrong: number; error: ErrorKind; why: string }
     | { kind: 'counterexample'; left: string; right: string }
     | { kind: 'explain'; criteria: string[]; exemplar: string; mention?: string[] }
@@ -109,6 +136,8 @@ export interface Exercise {
   /** Orienting question, relationship, partial picture, start of the model, first step. */
   hints: [string, string, string, string, string]
   hintVisual?: Visual
+  /** Something to try after the answer. */
+  after?: Visual
   heuristics?: string[]
 }
 

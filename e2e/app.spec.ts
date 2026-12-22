@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { INTUITION_SKILLS } from '../src/content/curriculum'
+import { exercise, TEMPLATES } from '../src/content/registry'
 import { identify, solve, textbox } from './helpers'
 
 let problems: string[]
@@ -76,19 +78,21 @@ test('the diagnostic finds a starting point and survives a reload', async ({ pag
   await axe(page)
   await page.getByRole('link', { name: 'Find your starting point' }).click()
   await button(page, 'Begin').click()
-  const first = await identify(page, 'cmp.language')
+  const first = await identify(page, 'shp.cover')
   await solve(page, first)
   await button(page, 'Submit answer').click()
   await expect(page.locator('.feedback')).toHaveCount(0)
   await button(page, 'Next problem').click()
-  await expect(page.getByText('Problem 2 of 16')).toBeVisible()
+  await expect(page.getByText('Problem 2 of 23')).toBeVisible()
   await page.reload()
-  await expect(page.getByText('Problem 2 of 16')).toBeVisible()
-  for (let i = 0; i < 9; i++) {
+  await expect(page.getByText('Problem 2 of 23')).toBeVisible()
+  for (let i = 0; i < 14; i++) {
     await button(page, 'I do not know this yet').click()
     await button(page, 'Next problem').click()
   }
   await expect(page.getByRole('heading', { name: 'Where you start' })).toBeVisible()
+  await expect(page.locator('.looks li')).toHaveCount(7)
+  await expect(page.locator('.looks .mark.yes')).toHaveCount(1)
   await expect(page.getByRole('link', { name: /Open “Parts/ })).toBeVisible()
   await axe(page)
 })
@@ -107,6 +111,14 @@ test('a daily session leads through a lesson into practice', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Picture it' })).toBeVisible()
   await page.goto('/#/')
   await button(page, 'Start the session').click()
+  await expect(page.getByRole('heading', { name: 'Look', exact: true })).toBeVisible()
+  while (await page.locator('.exercise').count()) {
+    const id = await page.locator('.exercise').getAttribute('data-exercise')
+    await solve(page, exercise(id!))
+    await button(page, 'Check').click()
+    await button(page, 'Continue').click()
+    await expect(page.locator(`[data-exercise="${id}"]`)).toHaveCount(0)
+  }
   await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible()
   await axe(page)
   await button(page, 'Continue the lesson').click()
@@ -178,6 +190,44 @@ test('progress can be saved, deleted and restored', async ({ page }) => {
   await expect(page.getByText('1 of 4 problems').first()).toBeVisible()
 })
 
+test('every kind of intuition problem can be solved and tried', async ({ page }) => {
+  test.setTimeout(120_000)
+  for (const t of TEMPLATES.filter((x) => INTUITION_SKILLS.some((k) => k.id === x.skill))) {
+    // The page opens the next family of the skill, so the earlier families are marked as solved.
+    const earlier = TEMPLATES.filter((x) => x.skill === t.skill && x.id !== t.id)
+    await page.goto('/')
+    await page.evaluate((attempts) => localStorage.setItem('math-thinking-lab', JSON.stringify({ version: 1, attempts, lessons: {}, settings: {} })),
+      earlier.map((x, i) => ({ exercise: `${x.id}#1`, mode: 'practice', at: i + 1, ms: 1, hints: 0, solutionShown: false, parts: [{ kind: 'number', first: true, solved: true, errors: [] }] })))
+    await page.goto(`/#/practice/${t.skill}`)
+    await page.reload()
+    const e = await identify(page, t.id)
+    await solve(page, e)
+    await button(page, 'Check').click()
+    await expect(page.locator('.feedback.correct'), t.id).toHaveCount(e.parts.length)
+    if (e.after?.kind === 'trials') {
+      await button(page, 'Run 50 series').click()
+      await expect(page.getByRole('status').getByText('50 series')).toBeVisible()
+    }
+    await axe(page)
+  }
+})
+
+test('a result from before the intuition part can be continued', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('math-thinking-lab', JSON.stringify({ version: 1, diagnostic: 'done', lessons: {}, settings: {}, attempts:
+    ['cmp.language', 'chg.start', 'sd.solve', 'rel.noise', 'tot.model', 'avm.pair', 'dis.expand', 'bal.both', 'trn.phrases', 'mod.linear'].map((f, i) => ({ exercise: `${f}#1`, mode: 'diagnostic', at: i + 1, ms: 1, hints: 0, solutionShown: false, parts: [{ kind: 'number', first: false, solved: false, errors: [] }] })) })))
+  await page.goto('/#/diagnostic')
+  await page.reload()
+  await button(page, 'Continue with the new part').click()
+  await expect(page.getByText('Problem 11 of 17')).toBeVisible()
+  for (let i = 0; i < 7; i++) {
+    await button(page, 'I do not know this yet').click()
+    await button(page, 'Next problem').click()
+  }
+  await expect(page.locator('.looks li')).toHaveCount(7)
+  await expect(button(page, 'Continue with the new part')).toHaveCount(0)
+})
+
 test('the balance shows that a change on one side breaks the equality', async ({ page }) => {
   await page.goto('/#/lab/balance')
   await button(page, 'Remove x on both sides').click()
@@ -186,7 +236,7 @@ test('the balance shows that a change on one side breaks the equality', async ({
   await expect(page.getByRole('img', { name: /It tips/ })).toBeVisible()
 })
 
-const PAGES = ['', 'map', 'map/books', 'lab/bars', 'lab/balance', 'lab/line', 'lab/area', 'lab/graph', 'challenges', 'progress', 'settings', 'errors', 'practice/tot', 'practice/avm', 'lesson/structures', 'assessment/1', 'nothing']
+const PAGES = ['', 'map', 'map/books', 'lab/bars', 'lab/balance', 'lab/line', 'lab/area', 'lab/graph', 'lab/filling', 'lab/chance', 'intuition', 'intuition/mix', 'practice/cha', 'account', 'challenges', 'progress', 'settings', 'errors', 'practice/tot', 'practice/avm', 'lesson/structures', 'assessment/1', 'nothing']
 test('all pages are accessible and fit every width', async ({ page }) => {
   test.setTimeout(120_000)
   for (const p of PAGES) {

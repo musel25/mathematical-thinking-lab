@@ -152,6 +152,27 @@ const model = (p: Of<'model'>, a: Answer): Verdict => {
   return wrong('equation', `Test your equation. Suppose that \`x = 12\`. Your left side becomes \`${Q.show(l)}\` and your right side becomes \`${Q.show(r)}\`. Say in words what each number measures. The two sides must describe the same quantity.`)
 }
 
+const place = (p: Of<'place'>, raw: string): Verdict => {
+  const v = Number(raw)
+  if (!raw.trim() || !Number.isFinite(v)) return { status: 'unreadable', say: 'Move the point to a place on the line.' }
+  const off = (v - p.answer) / (p.max - p.min)
+  if (Math.abs(off) <= p.slack) return ok(`Correct. Your point is ${Math.abs(off) < 0.015 ? 'almost exactly right' : `a little too far to the ${off > 0 ? 'right' : 'left'}, and this is a good estimate`}.`)
+  return wrong('quantities', `Your point is ${Math.abs(off) > 0.3 ? 'much ' : ''}too far to the ${off > 0 ? 'right' : 'left'}. ${p.say}`)
+}
+
+const estimate = (p: Of<'estimate'>, raw: string): Verdict => {
+  const text = raw.trim().replace(/(?<=\d)[, ](?=\d{3}(?!\d))/g, '').replace(/\s*(million|mio)\b/i, '*1000000').replace(/\s*(billion)\b/i, '*1000000000').replace(/\s*(thousand|k)\b/i, '*1000')
+  const node = parse(text)
+  if (variables(node).size) return { status: 'unreadable', say: 'Write a number. You can also write a product, for example 60 * 24.' }
+  const v = Q.toNumber(evaluate(node, {}))
+  if (v <= 0) return { status: 'unreadable', say: 'Write a number greater than zero.' }
+  const ratio = v / p.answer
+  const value = Number(p.answer.toPrecision(2)).toLocaleString('en-US')
+  if (ratio <= p.factor && 1 / ratio <= p.factor) return ok(`This is a good estimate. A careful value is about ${value}.`)
+  const far = Math.max(ratio, 1 / ratio)
+  return wrong('quantities', `Your estimate is too ${ratio > 1 ? 'large' : 'small'}${far >= 100 ? ', by a factor of more than 100' : far >= 10 ? ', by a factor of more than 10' : ''}. ${p.say}`)
+}
+
 const system = (p: Of<'system'>, raw: string): Verdict => {
   const names = Object.keys(p.unknowns)
   const lines = raw.split(/[\n;]/).map((s) => s.trim()).filter(Boolean)
@@ -266,6 +287,10 @@ export const grade = (part: Part, a: Answer): Verdict => {
         return system(part, a.text)
       case 'set':
         return set(part, a.text)
+      case 'place':
+        return place(part, a.text)
+      case 'estimate':
+        return estimate(part, a.text)
       case 'bars':
         return bars(part, a)
       case 'counterexample':
@@ -313,6 +338,9 @@ export const idealAnswer = (p: Part): Answer => {
       const i = p.options.findIndex((o) => o.equation)
       return { text: p.options[i]!.equation!, choice: i }
     }
+    case 'place':
+    case 'estimate':
+      return { text: String(p.answer) }
     case 'system':
       return { text: p.equations.join('\n') }
     case 'set':

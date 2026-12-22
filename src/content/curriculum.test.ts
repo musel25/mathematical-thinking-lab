@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { describeRef } from './books'
-import { MODULES, SKILLS } from './curriculum'
+import { INTUITION_SKILLS, MODULES, SKILLS } from './curriculum'
 
 const all = MODULES.flatMap((m) => m.skills)
 
@@ -9,7 +9,7 @@ it('has five stages, 18 modules and 100 to 150 unique micro-skills', () => {
   expect(new Set(MODULES.map((m) => m.stage)).size).toBe(5)
   expect(all.length).toBeGreaterThanOrEqual(100)
   expect(all.length).toBeLessThanOrEqual(150)
-  expect(Object.keys(SKILLS)).toHaveLength(all.length)
+  expect(Object.keys(SKILLS)).toHaveLength(all.length + INTUITION_SKILLS.length)
 })
 
 it('needs only skills that come earlier or from the same module, without cycles', () => {

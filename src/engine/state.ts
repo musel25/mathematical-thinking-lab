@@ -50,6 +50,7 @@ export interface SessionItem {
 }
 export interface Session {
   startedAt: number
+  warmup: SessionItem[]
   retrieval: SessionItem[]
   lesson: string | null
   practice: SessionItem[]
@@ -111,9 +112,10 @@ export const readState = (raw: unknown, knows: (exercise: string) => boolean): S
     const n = exercise(id).parts.length
     return w.parts.length === n && [w.answers, w.closed].every((x) => Array.isArray(x) && x.length === n) && (w.answers as unknown[]).every((x) => isObject(x) && typeof x.text === 'string') && [w.hints, w.misses, w.ms].every(Number.isFinite)
   })) as State['open']
-  const session = isObject(raw.session) ? (raw.session as unknown as Session) : null
+  // Sessions from before the warm-up do not have this list.
+  const session = isObject(raw.session) ? ({ warmup: [], ...raw.session } as unknown as Session) : null
   const goodSession = !!session && Number.isFinite(session.startedAt) && Array.isArray(session.done) && (session.lesson === null || LESSONS.some((l) => l.id === session.lesson)) &&
-    [session.retrieval, session.practice, session.mixed].every((x) => Array.isArray(x) && x.every((i: unknown) => isObject(i) && known(i.exercise)))
+    [session.warmup, session.retrieval, session.practice, session.mixed].every((x) => Array.isArray(x) && x.every((i: unknown) => isObject(i) && known(i.exercise)))
   return {
     version: 1,
     epoch: Number.isInteger(raw.epoch) ? raw.epoch as number : 0,
