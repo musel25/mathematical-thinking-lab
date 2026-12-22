@@ -42,7 +42,7 @@ export const module2: Template[] = [
     ])
     return {
       context: c.ctx, params: { v }, domain: '`p ≥ 1`.', prompt: `${c.s} Write an expression for ${c.q}.`,
-      parts: [expr(`Expression for ${c.q}`, `n*${v}/p`, { mistakes: [
+      parts: [expr(`Expression for ${c.q}`, `n*${v}/p`, { like: { n: 4, p: 2 }, mistakes: [
         { when: `n*p/${v}`, error: 'relationships', say: 'First find the total: how many groups, and how much in each one?' },
         { when: `${v}/p`, error: 'quantities', say: 'This divides only one of the `n` equal groups.' },
         { when: `${v}n`, error: 'understanding', say: 'This is the total. It is not yet divided.' },
@@ -255,10 +255,10 @@ export const module2: Template[] = [
 
   family('avm.general', 8, ['generalisation', 'translation', 'transfer'], (r) => {
     const n = r.int(3, 12), T = (n + 1) * n * r.int(2, 4) * 2
-    const c = r.pick([{ ctx: 'One number, two roles', a: 'a tool', b: 'its case', B: 'case' }, { ctx: 'A phone and a cable', a: 'a phone', b: 'its cable', B: 'cable' }, { ctx: 'A lamp and a bulb', a: 'a lamp', b: 'its bulb', B: 'bulb' }])
+    const c = r.pick([{ ctx: 'One number, two roles', a: 'a tool', A: 'The tool', b: 'its case', B: 'case' }, { ctx: 'A phone and a cable', a: 'a phone', A: 'The phone', b: 'its cable', B: 'cable' }, { ctx: 'A lamp and a bulb', a: 'a lamp', A: 'The lamp', b: 'its bulb', B: 'bulb' }])
     return {
       context: c.ctx, params: { n, T }, domain: `\`T ≥ ${n}\`, in dollars.`,
-      prompt: `Together, ${c.a} and ${c.b} cost \`T\` dollars.\n\n**Shop A:** ${c.a} costs **$${n} more** than ${c.b}.\n\n**Shop B:** ${c.a} costs **${n} times as much** as ${c.b}.\n\nThe total and the number ${n} are the same in both shops.`,
+      prompt: `Together, ${c.a} and ${c.b} cost \`T\` dollars.\n\n**Shop A:** ${c.A} costs **$${n} more** than ${c.b}.\n\n**Shop B:** ${c.A} costs **${n} times as much** as ${c.b}.\n\nThe total and the number ${n} are the same in both shops.`,
       parts: [
         expr(`Price of the ${c.B} in shop A`, `(T-${n})/2`, { like: { T }, mistakes: [{ when: `T-${n}`, error: 'relationships', say: `Without the extra $${n}, two equal prices remain. This is both of them together.` }, { when: `T/2-${n}`, error: 'symbols', say: `Remove the extra $${n} from the total first. Then divide into two equal prices.` }, { when: `T/${n + 1}`, error: 'relationships', say: `This uses ${n} as a number of copies. In shop A it is an amount of dollars.` }] }),
         expr(`Price of the ${c.B} in shop B`, `T/${n + 1}`, { like: { T }, mistakes: [{ when: `T/${n}`, error: 'quantities', say: `The total contains ${n} copies and one more: the smaller price itself.` }, { when: `(T-${n})/2`, error: 'relationships', say: `This uses ${n} as an amount of dollars. In shop B it counts copies.` }] }),

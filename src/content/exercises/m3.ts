@@ -172,7 +172,7 @@ export const module3: Template[] = [
   }),
 
   family('eqv.order', 4, ['symbolic', 'numerical'], (r) => {
-    const a = r.int(20, 40), c = r.int(2, 5), b = c + r.int(1, 4)
+    const c = r.int(2, 5), b = c + r.int(1, 4), a = b * c + r.int(3, 18)
     return {
       context: 'The same symbols, different values', params: { a, b, c }, domain: ANY, prompt: 'Look at the two pairs. In each pair, only the parentheses are different. Calculate each value.',
       parts: [

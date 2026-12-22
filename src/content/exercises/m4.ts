@@ -235,7 +235,7 @@ export const module4: Template[] = [
     const more = r.pick([true, false]), s = more ? '+' : '-', o = more ? '-' : '+', T = 20 * (kk + 1) + (more ? cc : -cc)
     const v = {
       ctx: w.ctx, p: `${w.two} The larger one is \`${K}\` times the smaller one, ${more ? 'plus' : 'minus'} \`${C}\`.`, ans: `(T${o}${C})/(${K1})`, e: `T/(${K1})${o}${C}`, eq: `x + ${K}x ${s} ${C} = T`, rest: `T ${o} ${C}`, dir: more ? 'Remove' : 'Add',
-      test: `With \`T = ${T}\`, \`k = ${kk}\` and \`c = ${cc}\`, the smaller amount is 20.`,
+      test: `With \`T = ${T}\`${known === 'k' ? '' : `, \`k = ${kk}\``}${known === 'c' ? '' : `, \`c = ${cc}\``}, the smaller amount is 20.`,
     }
     return {
       context: v.ctx, params: { kk, cc }, domain: '`k > 0`, and all amounts are zero or greater.', prompt: `${v.p} Find a formula for the smaller amount.`,
