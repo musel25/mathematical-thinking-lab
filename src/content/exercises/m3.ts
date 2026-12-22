@@ -1,5 +1,5 @@
 import type { Template } from '../types'
-import { bars, explain, expr, family, known, num, unit } from './kit'
+import { bars, ghost, explain, expr, family, known, num, unit } from './kit'
 
 const ANY = 'Any number.'
 
@@ -126,7 +126,7 @@ export const module3: Template[] = [
         { when: String(e + c), error: 'understanding', say: 'This is the amount after the first use. It is half of the start.' }],
         check: { expr: `x/2-${c}`, equals: String(e), say: `If the start is {v}, then {r} remain at the end. The text says ${e}.` } })],
       hints: ['What do you know for certain: the start or the end?', 'Go back through the story, one step at a time.', 'Draw the whole as two equal halves. One half is gone.', `Before the last use there were \`${e} + ${c}\`.`, `\`${e + c}\` is half of the start.`],
-      hintVisual: bars([['start', known(4, 'used first'), known(1.6, String(c)), known(2.4, String(e))]], '?'),
+      hintVisual: bars([['start', ghost(4, 'used first'), known(1.6, String(c)), known(2.4, String(e))]], '?'),
       solution: [`Undo the last use: \`${e} + ${c} = ${e + c}\`.`, `This is one half, so the start was \`2 \\cdot ${e + c} = ${start}\`.`, `Forward again: \`${start} \\div 2 - ${c} = ${e}\`.`],
     }
   }, { heuristics: ['Work backward'] }),

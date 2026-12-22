@@ -22,7 +22,7 @@ Stage 1: Foundations of mathematical thinking. See a situation as quantities wit
 | `sd` | Find two quantities from a sum and a difference | `cmp` | FAN-Math 3 1 *Comparison Model: Addition and Subtraction*; FAN-Math 3 4 *Comparison Model: Four Operations*; AoPS Prealgebra 5.4 *Word Problems* | 5 |
 | `chg` | Follow a quantity through changes | `pw` | FAN-Math 3 3 *Part-Whole Model: Four Operations*; AoPS Prealgebra 15.4 *Work Backwards* | 3 |
 | `rel` | Separate useful, useless and missing information | `pw` | FAN-Math 3 7 *Simplify the Problem*; OpenStax 3.1 *Use a Problem-Solving Strategy* | 3 |
-| `list` | List possibilities systematically | `pw` | FAN-Math 3 5 *Make a Systematic List*; AoPS Prealgebra 15.2 *Make a List* | 2 |
+| `list` | List possibilities systematically | `pw` | FAN-Math 3 5 *Make a Systematic List*; AoPS Prealgebra 15.2 *Make a List* | 3 |
 
 ## 2. Groups and multiplicative relationships
 
@@ -33,7 +33,7 @@ Stage 1: Foundations of mathematical thinking. Distinguish “more than” from 
 | `grp` | Give division its two meanings | `pw` | FAN-Math 3 2 *Comparison Model: Multiplication and Division*; AoPS Prealgebra 1.7 *Division*; Gelfand–Shen 5 *The multiplication table and the multiplication algorithm* | 2 |
 | `tim` | Compare by a factor | `grp` `cmp` | FAN-Math 3 2 *Comparison Model: Multiplication and Division*; AoPS Prealgebra 1.3 *Multiplication* | 2 |
 | `tot` | Split a total into equal units | `tim` | FAN-Math 3 2 *Comparison Model: Multiplication and Division*; FAN-Math 3 4 *Comparison Model: Four Operations*; AoPS Prealgebra 5.4 *Word Problems* | 6 |
-| `avm` | Tell additive from multiplicative structure | `tot` `sd` | FAN-Math 3 1 *Comparison Model: Addition and Subtraction*; FAN-Math 3 2 *Comparison Model: Multiplication and Division*; FAN-Math 3 4 *Comparison Model: Four Operations* | 6 |
+| `avm` | Tell additive from multiplicative structure | `tot` `sd` | FAN-Math 3 1 *Comparison Model: Addition and Subtraction*; FAN-Math 3 2 *Comparison Model: Multiplication and Division*; FAN-Math 3 4 *Comparison Model: Four Operations* | 7 |
 | `mix` | Combine a factor and a difference | `avm` | FAN-Math 3 4 *Comparison Model: Four Operations*; AoPS Prealgebra 5.4 *Word Problems* | 3 |
 | `gap` | Count groups, gaps and remainders | `grp` | FAN-Math 3 8 *Draw a Diagram*; Gelfand–Shen 6 *The division algorithm*; AoPS Prealgebra 15.3 *Draw a Picture* | 4 |
 
@@ -62,7 +62,7 @@ Stage 1: Foundations of mathematical thinking. Name an unknown quantity and stat
 | `lik` | Expand and combine like terms | `dis` `var` | AoPS Prealgebra 5.1 *Expressions*; Gelfand–Shen 11 *The distributive law*; Gelfand–Shen 12 *Letters in algebra* | 3 |
 | `mod` | Construct and solve an equation | `trn` `bal` `lik` `mix` | AoPS Prealgebra 5.2 *Solving Linear Equations I*; AoPS Prealgebra 5.4 *Word Problems*; OpenStax 2.4 *A General Strategy to Solve Linear Equations*; OpenStax 3.1 *Use a Problem-Solving Strategy* | 4 |
 | `sto` | Turn an equation into a situation | `mod` | AoPS Prealgebra 5.4 *Word Problems* | 2 |
-| `gen` | Generalize with letters | `mod` | Gelfand–Shen 12 *Letters in algebra*; FAN-Math 3 6 *Look for a Pattern*; AoPS Prealgebra 15.1 *Find a Pattern* | 3 |
+| `gen` | Generalize with letters | `mod` | Gelfand–Shen 12 *Letters in algebra*; FAN-Math 3 6 *Look for a Pattern*; AoPS Prealgebra 15.1 *Find a Pattern* | 4 |
 
 ## 5. Negative numbers, fractions and decimals
 

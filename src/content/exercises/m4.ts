@@ -248,6 +248,21 @@ export const module4: Template[] = [
     }
   }, { heuristics: ['Test a small case', 'Generalize a solved case'] }),
 
+  family('gen.solve', 4, ['symbolic', 'generalisation'], (r) => {
+    const [a, b, c] = r.pick([['a', 'b', 'c'], ['m', 'n', 'p'], ['k', 'd', 'T'], ['r', 's', 't']] as const)
+    const plus = r.pick([true, false]), plus2 = r.pick([true, false])
+    const s = plus ? '+' : '-', o = plus ? '-' : '+', s2 = plus2 ? '+' : '-', o2 = plus2 ? '-' : '+'
+    const like = { [a]: 3, [b]: 6, [c]: 30 }
+    return {
+      context: 'Letters for the numbers', params: {}, domain: `\`${a} ≠ 0\`.`, prompt: `Solve each equation for \`x\`. The other letters are fixed numbers.\n\n**First:** \`${a}x ${s} ${b} = ${c}\`\n\n**Second:** \`${a}(x ${s2} ${b}) = ${c}\``,
+      parts: [
+        expr('First: `x =`', `(${c}${o}${b})/${a}`, { like, mistakes: [{ when: `${c}/${a}${o}${b}`, error: 'symbols', say: `You divided only \`${c}\`. After the first step, the complete side \`${c} ${o} ${b}\` must be divided.` }, { when: `(${c}${s}${b})/${a}`, error: 'symbols', say: `Undo “${plus ? '+' : '−'} ${b}” with the opposite operation.` }] }),
+        expr('Second: `x =`', `${c}/${a}${o2}${b}`, { like, mistakes: [{ when: `(${c}${o2}${b})/${a}`, error: 'symbols', say: `This undoes \`${b}\` first. But the last operation in the second equation is the multiplication by \`${a}\`.` }, { when: `${c}/${a}${s2}${b}`, error: 'symbols', say: `Undo “${plus2 ? '+' : '−'} ${b}” with the opposite operation.` }] })],
+      hints: ['Put easy numbers in place of the letters, and solve that equation.', 'In which order is the left side calculated? You undo the last operation first.', 'Write the two chains of operations with arrows. Compare their order.', `In the first equation, begin with \`${b}\`. In the second, begin with \`${a}\`.`, 'Do each step on both complete sides. Use parentheses to keep a side together.'],
+      solution: [`First: \`${a}x = ${c} ${o} ${b}\`, so \`x = \\frac{${c} ${o} ${b}}{${a}}\`.`, `Second: \`x ${s2} ${b} = \\frac{${c}}{${a}}\`, so \`x = \\frac{${c}}{${a}} ${o2} ${b}\`.`, `Both need \`${a} \\neq 0\`. The order of the operations decides the order of the steps.`],
+    }
+  }, { heuristics: ['Work backward'] }),
+
   family('gen.pattern', 8, ['generalisation', 'heuristic'], (r) => {
     const s = r.int(2, 6), f = r.int(1, 5), m = r.int(20, 40)
     const w = r.pick([

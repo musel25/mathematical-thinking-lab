@@ -82,7 +82,7 @@ export const module2: Template[] = [
         expr(`Let \`b\` be the number of alarms of patient B. Write the number for patient A.`, `b/${k}`, { mistakes: [{ when: `${k}b`, error: 'relationships', say: `This makes patient A larger than B. A has ${n} of B.` }, { when: `b-${k}`, error: 'relationships', say: `This says “${k} fewer”. The text gives a fraction.` }] }),
       ],
       hints: ['Who had more alarms? Is every number in the text useful?', `“${n} of B” means: cut B into ${k} equal pieces and take one.`, `Draw B with ${k} equal units. Draw A with one unit.`, `One unit is worth ${s}.`, `B has ${k} units: \`${k} \\cdot ${s}\`.`],
-      hintVisual: bars([['A', known(1, String(s))], ['B', ...units(k, '?')]]),
+      hintVisual: bars([['A', known(1, String(s))], ['B', ...Array.from({ length: k }, () => known(1, String(s)))]], '?'),
       solution: [`A is one unit and B is ${k} units. “A is ${n} of B” and “B is ${k} times A” are the same relationship.`, `B: \`${k} \\cdot ${s} = ${L}\`.`, `With letters: \`a = \\frac{b}{${k}}\`. The 168 hours are not relevant.`],
     }
   }),
@@ -270,6 +270,19 @@ export const module2: Template[] = [
       solution: [`Shop A: \`x + (x + ${n}) = T\`, so \`x = \\frac{T - ${n}}{2}\`.`, `Shop B: \`x + ${n}x = T\`, so \`x = \\frac{T}{${n + 1}}\`.`, `For \`T = ${T}\`: \`${(T - n) / 2}\` and \`${T / (n + 1)}\`. The number ${n} is the same. Its role is different.`],
     }
   }, { heuristics: ['Compare two structures', 'Generalize a solved case'] }),
+
+  family('avm.symbols', 5, ['symbolic'], (r) => {
+    const n = r.pick([2, 4, 6, 8]), m = 2 * r.int(3, 9), T = (n + 1) * m, j = r.int(1, 2), c = (n + 1) * j
+    return {
+      context: 'Three equations, one total', params: { n, T, c }, domain: 'Numbers greater than zero.', prompt: `The total is always ${T}. Before you solve, say what each number counts.\n\n**A:** \`x + (x + ${n}) = ${T}\`\n\n**B:** \`x + ${n}x = ${T}\`\n\n**C:** \`x + (${n}x + ${c}) = ${T}\``,
+      parts: [
+        num('A: `x =`', (T - n) / 2, { mistakes: [{ when: String(m), error: 'relationships', say: `In A, the ${n} is added. It is one extra piece, not a number of \`x\`.` }], check: { expr: `x+x+${n}`, equals: String(T), say: `With {v}, the left side of A is {r}. It must be ${T}.` } }),
+        num('B: `x =`', m, { mistakes: [{ when: `(${T}-${n})/2`, error: 'relationships', say: `In B, the ${n} multiplies \`x\`. It counts equal units.` }, { when: `${T}/${n}`, error: 'quantities', say: `The left side has ${n} units and one more unit.` }], check: { expr: `x+${n}*x`, equals: String(T), say: `With {v}, the left side of B is {r}. It must be ${T}.` } }),
+        num('C: `x =`', m - j, { mistakes: [{ when: `${T}/${n + 1}-${c}`, error: 'symbols', say: `You divided first. But ${c} is not a part of every unit. Remove it from the total first.` }], check: { expr: `x+${n}*x+${c}`, equals: String(T), say: `With {v}, the left side of C is {r}. It must be ${T}.` } })],
+      hints: ['In which equations is there an extra piece? In which are there more than two units?', 'Count the units and the extra pieces on each left side.', 'Draw one pair of bars for each equation. Use the same total length.', `A has 2 units and an extra ${n}. B has ${n + 1} units. C has ${n + 1} units and an extra ${c}.`, 'First remove the extra piece from the total. Then divide by the number of units.'],
+      solution: [`A: \`2x = ${T - n}\`, so \`x = ${(T - n) / 2}\`.`, `B: \`${n + 1}x = ${T}\`, so \`x = ${m}\`.`, `C: \`${n + 1}x = ${T - c}\`, so \`x = ${m - j}\`.`, 'C joins the two structures: units from B, and an extra piece as in A.'],
+    }
+  }, { heuristics: ['Compare two structures'] }),
 
   family('mix.plus', 6, ['formulation', 'independent'], (r) => {
     const k = r.int(2, 5), c = r.int(3, 18), s = r.int(8, 30), T = (k + 1) * s + c

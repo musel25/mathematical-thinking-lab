@@ -110,7 +110,7 @@ export const module1: Template[] = [
         more ? `Bruno’s amount plus ${d} equals Ana’s amount.` : `Bruno’s amount minus ${d} equals Ana’s amount.`,
         more ? `Remove the difference from Ana’s amount: \`${a} - ${d}\`.` : `Add the difference to Ana’s amount: \`${a} + ${d}\`.`,
       ],
-      hintVisual: more ? bars([['Ana', known(6, 'same as Bruno'), extra(2, String(d))], ['Bruno', ghost(6, '?')]]) : bars([['Ana', known(6, String(a))], ['Bruno', known(6, 'same as Ana'), extra(2, String(d))]]),
+      hintVisual: more ? bars([['Ana', unit('same as Bruno', 6), extra(2, String(d))], ['Bruno', unit('?', 6)]], undefined, `Ana’s complete bar is ${a}.`) : bars([['Ana', known(6, String(a))], ['Bruno', known(6, 'same as Ana'), extra(2, String(d))]]),
       solution: [
         `Ana has ${d} ${word} than Bruno, so ${more ? 'Ana' : 'Bruno'} has the larger amount.`,
         more ? `Bruno has \`${a} - ${d} = ${b}\`.` : `Bruno has \`${a} + ${d} = ${b}\`.`,
@@ -370,6 +370,22 @@ export const module1: Template[] = [
       solution: [`Search on the larger size, because it has fewer cases: 0 to ${Math.floor(T / q)}.`, `For each case, the rest \`${T} - ${q}n\` must be a multiple of ${p}.`, `The cases that work are ${answer.join(', ')}.`, answer.length > 1 ? `Notice the step of ${p} between solutions. If you add ${p} of the size ${q}, you can remove ${q} of the size ${p}.` : 'The ordered search proves that no other case exists.'],
     }
   }, { heuristics: ['List systematically', 'Look for a pattern'] }),
+
+  family('list.symbols', 5, ['heuristic', 'symbolic'], (r) => {
+    const [p, q] = r.pick([[2, 5], [3, 5], [2, 7], [3, 7], [4, 7], [3, 4], [5, 6]] as const)
+    const T = p * r.int(1, 5) + q * r.int(1, 4)
+    const all = Array.from({ length: Math.floor(T / q) + 1 }, (_, b) => b).filter((b) => (T - b * q) % p === 0)
+    return {
+      context: 'Symbols only', params: { p, q, T }, domain: 'Whole numbers, zero included.',
+      prompt: `The letters \`a\` and \`b\` are whole numbers, and zero is allowed. Find every pair with\n\n\`${p}a + ${q}b = ${T}\``,
+      parts: [
+        { kind: 'set', label: 'All possible values of `b`. Separate them with commas.', answer: all, rule: `\`${T} - ${q}b\` must be a multiple of ${p}, and it must not be negative.` },
+        num('Value of `a` for the smallest `b`', (T - all[0]! * q) / p, { check: { expr: `${p}*x+${q * all[0]!}`, equals: String(T), say: `With {v} and your smallest \`b\`, the left side can be {r}. It must be ${T}.` } })],
+      hints: ['Choose one letter. When you know its value, is the other letter still free?', `Change \`b\`, because its coefficient ${q} is larger. This gives fewer cases.`, 'Make a table with the columns `b`, rest and `a`.', `For each \`b\`, the rest is \`${T} - ${q}b\`. Divide it by ${p}.`, 'Stop only when the rest is negative. A case that fails does not end the list.'],
+      hintVisual: { kind: 'table', head: ['b', 'rest', 'a'], rows: [0, 1].map((b) => [String(b), String(T - q * b), '?']) },
+      solution: [`The rest \`${T} - ${q}b\` is not negative for \`b\` from 0 to ${Math.floor(T / q)}.`, `It is a multiple of ${p} for \`b\` = ${all.join(', ')}.`, `The pairs are ${all.map((b) => `\`a = ${(T - b * q) / p}, b = ${b}\``).join(' and ')}.`, 'The ordered list proves that no other pair exists.'],
+    }
+  }, { heuristics: ['List systematically'] }),
 
   family('list.pairs', 4, ['heuristic', 'numerical'], (r) => {
     const n = r.int(5, 9)
