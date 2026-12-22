@@ -28,11 +28,14 @@ const signed = (n: number) => (n < 0 ? `- ${-n}` : `+ ${n}`)
 function BarLab() {
   const [k, setK] = useState(3), [d, setD] = useState(0), [T, setT] = useState(80)
   const x = (T - d) / (k + 1)
-  const w = Math.abs(d) / Math.max(x, 1)
+  const w = d / x
+  // Labels go to the row names when the units are too thin for text.
+  const thin = 1 / (k + w) < 0.05
+  const larger = `${k === 1 ? '' : k}x${d ? ` + ${d}` : ''}`
   return (
     <Tool question="Set the total to 110. Compare “1 times, plus 9” with “9 times, plus 0”. Which change has the larger effect on x, and why?"
       controls={<><Slider label="Times as much" value={k} min={1} max={9} on={setK} /><Slider label="Extra" value={d} min={0} max={40} on={setD} /><Slider label="Total" value={T} min={50} max={200} on={setT} /></>}>
-      <Visual v={bars([['smaller', unit('x')], ['larger', ...units(k), ...(d ? [extra(Math.min(w, 6), String(d))] : [])]], String(T))} />
+      <Visual v={bars([[thin ? 'x' : 'smaller', unit(thin ? '' : 'x')], [thin ? larger : 'larger', ...units(k, thin ? '' : 'x'), ...(d ? [extra(w, w / (k + w) < 0.06 ? '' : String(d))] : [])]], String(T))} />
       <div className="formula"><Tex>{`x + ${k === 1 ? '' : k}x${d ? ` + ${d}` : ''} = ${T}`}</Tex></div>
       <div className="formula"><Tex>{`x = \\frac{${T}${d ? ` - ${d}` : ''}}{${k + 1}} ${Number.isInteger(x) ? '=' : '\\approx'} ${fmt(x)}`}</Tex></div>
     </Tool>

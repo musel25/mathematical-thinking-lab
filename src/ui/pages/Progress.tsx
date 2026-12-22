@@ -6,7 +6,8 @@ import { DEFAULT_SETTINGS, type Settings, unaided } from '../../engine/state'
 import { getState, importState, resetState, update, useStore } from '../store'
 import { Criteria } from './Exams'
 
-const pct = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)}%` : 'No data yet')
+/** A percentage needs evidence. Before that, the page shows the count. */
+const pct = (n: number, d: number) => (d >= MIN_EVIDENCE ? `${Math.round((100 * n) / d)}%` : d ? `${n} of ${d} so far` : 'No data yet')
 
 export const ProgressPage = () => {
   const s = useStore()

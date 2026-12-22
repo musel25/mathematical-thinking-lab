@@ -112,6 +112,7 @@ figcaption { margin-top: 0.75rem; }
 .area-cell { height: 7rem; border: 1.5px solid var(--ink); margin-right: -1.5px; display: grid; place-items: center; font-weight: 600; }
 .area-cell.unit { background: var(--unit); }
 .area-cell.known { background: var(--known); }
+.area-cell.ghost { background: repeating-linear-gradient(135deg, var(--surface) 0 7px, var(--line) 7px 9px); border-style: dashed; font-size: 0.875rem; }
 .area-body > div + div .area-cell.known { background: #c4e2f7; }
 .area.scaled { max-width: 40rem; }
 .area.scaled .area-body > div { min-width: 0; }
@@ -357,6 +358,7 @@ blockquote { margin: 1rem 0; padding: 1rem 1.25rem; background: var(--surface); 
   .track li { margin: 0 0 -1.5px; flex-basis: auto !important; flex-direction: row; justify-content: space-between; flex-wrap: wrap; }
   .track small { width: 100%; margin: 0; }
   .module > summary { grid-template-columns: 1.5rem minmax(0, 1fr); padding: 0.7rem 0.75rem; }
+  .module-n ~ .meta { grid-column: 2; white-space: nowrap; }
   .module-rod { grid-column: 2; min-width: 0; }
   .module-rod .seg { flex: 0 1 1.9rem; min-width: 0; }
   .module-body { padding-left: 0.75rem; padding-right: 0.75rem; }

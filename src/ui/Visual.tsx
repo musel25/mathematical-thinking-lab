@@ -118,6 +118,7 @@ const Area = ({ v }: { v: Extract<V, { kind: 'area' }> }) => (
 const describe = (v: V): string => {
   if (v.kind === 'bars') return `Bar model. ${v.rows.map((r) => `${r.label || 'next bar'}: ${r.parts.map((p) => p.label || (p.tone === 'unit' ? 'one unit' : 'a piece')).join(', ')}`).join('. ')}.${v.total ? ` Total: ${v.total}.` : ''}`
   if (v.kind === 'line') return `Number line with marks ${v.marks.map((m) => m.label).join(', ')}.${v.jumps ? ` Jumps: ${v.jumps.map((j) => j.label).join(', ')}.` : ''}`
+  if (v.kind === 'area' && v.widths.some((w) => w.tone === 'ghost')) return `Rectangle with height ${v.side}. A strip of length ${v.widths.at(-1)!.label} is cut off.`
   if (v.kind === 'area') return `Rectangle with height ${v.side}, cut into parts of length ${v.widths.map((w) => w.label).join(' and ')}.`
   if (v.kind === 'array') return `${v.rows} rows of ${v.cols} dots. The same dots seen from the side: ${v.cols} rows of ${v.rows}.`
   return ''
