@@ -22,7 +22,8 @@ const Slider = ({ label, value, min, max, on }: { label: string; value: number; 
   return <div className="setting"><label htmlFor={id}>{label}</label><input id={id} type="range" min={min} max={max} value={value} onChange={(e) => on(Number(e.target.value))} /><output htmlFor={id}>{value}</output></div>
 }
 const Tool = ({ controls, children, question }: { controls: ReactNode; children: ReactNode; question: string }) => <div className="tool"><div className="controls">{controls}</div><div className="stage-area">{children}</div><p className="try"><b>Investigate:</b> {question}</p></div>
-const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2))
+const exact = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-9
+const fmt = (n: number) => (exact(n) ? String(Math.round(n * 100) / 100) : n.toFixed(2))
 const signed = (n: number) => (n < 0 ? `- ${-n}` : `+ ${n}`)
 
 function BarLab() {
@@ -37,7 +38,7 @@ function BarLab() {
       controls={<><Slider label="Times as much" value={k} min={1} max={9} on={setK} /><Slider label="Extra" value={d} min={0} max={40} on={setD} /><Slider label="Total" value={T} min={50} max={200} on={setT} /></>}>
       <Visual v={bars([[thin ? 'x' : 'smaller', unit(thin ? '' : 'x')], [thin ? larger : 'larger', ...units(k, thin ? '' : 'x'), ...(d ? [extra(w, w / (k + w) < 0.06 ? '' : String(d))] : [])]], String(T))} />
       <div className="formula"><Tex>{`x + ${k === 1 ? '' : k}x${d ? ` + ${d}` : ''} = ${T}`}</Tex></div>
-      <div className="formula"><Tex>{`x = \\frac{${T}${d ? ` - ${d}` : ''}}{${k + 1}} ${Number.isInteger(x) ? '=' : '\\approx'} ${fmt(x)}`}</Tex></div>
+      <div className="formula"><Tex>{`x = \\frac{${T}${d ? ` - ${d}` : ''}}{${k + 1}} ${exact(x) ? '=' : '\\approx'} ${fmt(x)}`}</Tex></div>
     </Tool>
   )
 }
@@ -119,7 +120,7 @@ function GraphLab() {
       </svg>
       <ul className="legend"><li><i className="swatch a" />A <Tex>{`= ${m}x + ${b}`}</Tex></li><li><i className="swatch b" />B <Tex>{`= ${n}x + ${c}`}</Tex></li></ul>
       <Visual v={{ kind: 'table', head: ['x', ...STEPS.map(String)], rows: [['A', ...STEPS.map((x) => String(m * x + b))], ['B', ...STEPS.map((x) => String(n * x + c))]] }} />
-      <p>{meet === null ? (same ? 'The lines coincide. They have the same value at every x.' : 'The gap never changes, so A and B are never equal.') : meet < 0 ? 'A and B were equal only before the start.' : `A and B are equal at x ${Number.isInteger(meet) ? '=' : '≈'} ${fmt(meet)}.`}</p>
+      <p>{meet === null ? (same ? 'The lines coincide. They have the same value at every x.' : 'The gap never changes, so A and B are never equal.') : meet < 0 ? 'A and B were equal only before the start.' : `A and B are equal at x ${exact(meet) ? '=' : '≈'} ${fmt(meet)}.`}</p>
     </Tool>
   )
 }

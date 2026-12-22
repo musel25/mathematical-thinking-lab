@@ -349,7 +349,7 @@ blockquote { margin: 1rem 0; padding: 1rem 1.25rem; background: var(--surface); 
   .setting button { grid-column: 1 / -1; justify-self: start; }
   .setting input[type='range'], .meters .meter { grid-column: 1 / -1; grid-row: 2; }
   .tabs { position: relative; flex-wrap: nowrap; overflow-x: auto; }
-  .tabs a { flex: none; }
+  .tabs a { flex: none; padding: 0.6rem 0.65rem; }
   .step-now { display: block; margin: 0; }
   .step-now + .track { flex-direction: row; margin: 0.5rem 0 1rem; }
   .step-now + .track li { flex: 1 1 0 !important; margin: 0 -1.5px 0 0; padding: 0; height: 0.8rem; overflow: hidden; }
