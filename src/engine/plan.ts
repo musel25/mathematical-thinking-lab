@@ -5,12 +5,17 @@ import type { Competency, Lesson, Template } from '../content/types'
 import { DAY, demonstrated, evidence, RETRY, review, skillReport, weakest } from './mastery'
 import { type Attempt, seen, type Session, type SessionItem, type State, unaided } from './state'
 
-/** Exercises that the learner finished or started. An assessment must not contain one that already has hints. */
-const touched = (s: State) => new Set([...seen(s), ...Object.keys(s.open)])
+/** Exercises that the learner finished, or that wait in an unfinished assessment. Started work is not here, because the learner continues it. */
+export const taken = (s: State) => new Set([...seen(s), ...underway(s)])
+/** An assessment must also not contain a problem that already has hints. */
+export const touched = (s: State) => new Set([...taken(s), ...Object.keys(s.open)])
+
+/** Exercises that the learner submitted in an assessment. Work on the same problem in another place does not count. */
+export const answered = (s: State) => new Set(s.attempts.filter((a) => a.mode === 'assessment').map((a) => a.exercise))
 
 /** Exercises of a diagnostic or an assessment that is not finished. */
 export const underway = (s: State): Set<string> => {
-  const done = seen(s)
+  const done = answered(s)
   const tests = [...Object.values(s.assessments), ...Object.values(s.lessons).map((l) => l.notes['assess:exercises']?.split(' ') ?? [])]
   return new Set([...tests.filter((ids) => ids.some((id) => !done.has(id))).flat(), ...(s.diagnostic === 'open' ? s.attempts.filter((a) => a.mode === 'diagnostic').map((a) => a.exercise) : [])])
 }

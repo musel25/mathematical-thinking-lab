@@ -5,7 +5,8 @@ import { ERRORS, type Exercise, LEVELS, type Part } from '../content/types'
 import { describeRef } from '../content/books'
 import { type Answer, emptyAnswer, grade, gradeExam, type Verdict } from '../engine/grade'
 import { evidence } from '../engine/mastery'
-import { type Mode, type PartResult, seen, unaided } from '../engine/state'
+import { taken } from '../engine/plan'
+import { type Mode, type PartResult, unaided } from '../engine/state'
 import { parse, previewLatex, variables } from '../math/parser'
 import { Inline, Rich, Tex } from './Rich'
 import { getState, keep, record } from './store'
@@ -311,7 +312,7 @@ export const Work = ({ id, mode, onDone, doneLabel = 'Continue', exam = false, h
   return (
     <Problem key={current} e={exercise(current)} mode={mode} exam={exam} heading={heading}
       footer={(solutionShown) => solutionShown
-        ? <><button className="primary" autoFocus onClick={() => setCurrent(followUp(exercise(current), seen(getState())))}>Solve an equivalent problem</button><button className="quiet" onClick={onDone}>Not now</button></>
+        ? <><button className="primary" autoFocus onClick={() => setCurrent(followUp(exercise(current), taken(getState())))}>Solve an equivalent problem</button><button className="quiet" onClick={onDone}>Not now</button></>
         : <button className="primary" autoFocus onClick={onDone}>{doneLabel}</button>} />
   )
 }

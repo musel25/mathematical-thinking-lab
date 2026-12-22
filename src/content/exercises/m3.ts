@@ -116,17 +116,17 @@ export const module3: Template[] = [
   family('inv.half', 6, ['independent', 'heuristic', 'transfer'], (r) => {
     const e = r.int(5, 20), c = r.int(3, 12), start = 2 * (e + c)
     const w = r.pick([
-      { ctx: 'A battery', p: `A sensor uses half of its charge during the night. Then it uses ${c} more units in the morning. Now ${e} units remain. How many units did it have at the start?` },
-      { ctx: 'A research budget', p: `A group spends half of its budget on equipment. Then it spends $${c} thousand on travel. Now $${e} thousand remain. How many thousand dollars did it have at the start?` },
+      { ctx: 'A battery', u: ['units'], p: `A sensor uses half of its charge during the night. Then it uses ${c} more units in the morning. Now ${e} units remain. How many units did it have at the start?` },
+      { ctx: 'A research budget', u: ['thousand', 'thousand dollars'], p: `A group spends half of its budget on equipment. Then it spends $${c} thousand on travel. Now $${e} thousand remain. How many thousand dollars did it have at the start?` },
     ])
     return {
       context: w.ctx, params: { e, c, start }, domain: 'Amounts greater than zero.', prompt: w.p,
-      parts: [num('Amount at the start', start, { mistakes: [
+      parts: [num('Amount at the start', start, { units: w.u, mistakes: [
         { when: String(2 * e + c), error: 'relationships', say: `You undid the steps in the wrong order. Just before the use of ${c}, how much was there?` },
         { when: String(e + c), error: 'understanding', say: 'This is the amount after the first use. It is half of the start.' }],
         check: { expr: `x/2-${c}`, equals: String(e), say: `If the start is {v}, then {r} remain at the end. The text says ${e}.` } })],
       hints: ['What do you know for certain: the start or the end?', 'Go back through the story, one step at a time.', 'Draw the whole as two equal halves. One half is gone.', `Before the last use there were \`${e} + ${c}\`.`, `\`${e + c}\` is half of the start.`],
-      hintVisual: bars([['start', ghost(4, 'used first'), known(1.6, String(c)), known(2.4, String(e))]], '?'),
+      hintVisual: bars([['start', ghost(c + e, 'used first'), known(c, String(c)), known(e, String(e))]], '?'),
       solution: [`Undo the last use: \`${e} + ${c} = ${e + c}\`.`, `This is one half, so the start was \`2 \\cdot ${e + c} = ${start}\`.`, `Forward again: \`${start} \\div 2 - ${c} = ${e}\`.`],
     }
   }, { heuristics: ['Work backward'] }),

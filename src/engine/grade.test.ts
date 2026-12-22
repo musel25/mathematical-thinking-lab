@@ -167,3 +167,23 @@ describe('findings of the second design council', () => {
     expect(gradeExam(m, { text: 'x+60=80', choice: 0 }).status).toBe('wrong')
   })
 })
+
+describe('findings of the third design council', () => {
+  it('does not accept a system without unknowns', () => {
+    const p = exercise('mix.three#1').parts[0]!
+    expect(g(p, '0=0')).toMatchObject({ status: 'wrong', error: 'equation' })
+    expect(g(p, '3=3; 5=5').status).toBe('wrong')
+  })
+  it('finds a restriction that the relationship does not have', () => {
+    const p: Part = { kind: 'expression', label: '', answer: '(c+b)/a' }
+    expect(g(p, 'b*(c+b)/(a*b)')).toMatchObject({ status: 'almost', say: expect.stringContaining('b = 0') })
+    expect(g(p, 'c/a+b/a').status).toBe('correct')
+    expect(g(p, '2(c+b)/(2a)').status).toBe('correct')
+  })
+  it('explains a wrong part with a part that is not negative', () => {
+    for (let n = 1; n <= 40; n++) {
+      const v = g(exercise(`pw.letters#${n}`).parts[0]!, 'w+b')
+      expect(v.status === 'wrong' && v.say, String(n)).toMatch(/requires `\d/)
+    }
+  })
+})

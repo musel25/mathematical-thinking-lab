@@ -1,6 +1,6 @@
 import type { ErrorKind, Mistake, Part } from '../content/types'
 import {
-  constantTerm, counterexample, equivalent, equivalentEquations, evaluate, evaluateText, isFactored, isFullyFactored, isSimplified, isSolvedForm, parse, parseEquation, sameModel, scaleBetween, solveSystem,
+  constantTerm, counterexample, equivalent, equivalentEquations, evaluate, evaluateText, extraRestriction, isFactored, isFullyFactored, isSimplified, isSolvedForm, parse, parseEquation, sameModel, scaleBetween, solveSystem,
 } from '../math/algebra'
 import { MathSyntaxError, type Node, variables } from '../math/parser'
 import * as Q from '../math/rational'
@@ -109,6 +109,8 @@ const expression = (p: Of<'expression'>, raw: string): Verdict => {
       return { status: 'almost', say: 'Your expression is equivalent. Now write it as a product with one pair of parentheses.' }
     if (p.form === 'factored' && !isFullyFactored(node))
       return { status: 'almost', say: 'Your product is equivalent. But the terms inside the parentheses still have a common factor. Take it out too.' }
+    const lost = extraRestriction(node, target)
+    if (lost) return { status: 'almost', say: `Your expression has the right value almost everywhere. But for \`${lost} = 0\` it divides by zero, and the relationship does not. Cancel the factor \`${lost}\`.` }
     return ok('Correct. Your expression is equivalent for every allowed value.')
   }
   const known = matching(p.mistakes, (w) => equivalent(node, parse(w)))
@@ -157,6 +159,8 @@ const system = (p: Of<'system'>, raw: string): Verdict => {
   const mine = lines.map((l) => parseEquation(fold(l, names)))
   const stray = mine.flatMap((e) => [...variables(e.left), ...variables(e.right)]).find((v) => !names.includes(v))
   if (stray) return wrong('variables', `The letter \`${stray}\` has no meaning here. Use ${names.map((n) => `\`${n}\``).join(', ')}.`)
+  const empty = mine.findIndex((e) => !variables(e.left).size && !variables(e.right).size)
+  if (empty >= 0) return wrong('equation', `Line ${empty + 1} has no letter, so it says nothing about the unknown quantities.`)
   const truth = solveSystem(p.equations.map(parseEquation), names)!
   for (const [i, e] of mine.entries()) {
     if (isSolvedForm(e)) return wrong('equation', `Line ${i + 1} states a value. Write the relationships that produce the values.`)

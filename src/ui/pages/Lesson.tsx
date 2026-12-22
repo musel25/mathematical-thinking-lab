@@ -3,6 +3,7 @@ import { SKILLS } from '../../content/curriculum'
 import { lesson, LESSONS } from '../../content/lessons'
 import { fresh } from '../../content/registry'
 import { LESSON_PARTS, type LessonBlock } from '../../content/types'
+import { answered, touched } from '../../engine/plan'
 import { type State, seen, unaided } from '../../engine/state'
 import { Inline, Rich } from '../Rich'
 import { update, useStore } from '../store'
@@ -103,11 +104,11 @@ const Series = ({ ids, part, lessonId, notes, current, onDone }: { ids: string[]
   const stored = notes[key]?.split(' ')
   useEffect(() => {
     if (stored || !current) return
-    const used = new Set([...seen(s), ...Object.keys(s.open)])
+    const used = touched(s)
     note(lessonId, key, ids.map((t) => { const e = fresh(t, used); used.add(e); return e }).join(' '))
   }, [stored, current])
   const [at, setAt] = useState(() => {
-    const done = seen(s)
+    const done = part === 'assess' ? answered(s) : seen(s)
     const open = stored?.findIndex((e) => !done.has(e)) ?? 0
     return open < 0 ? ids.length : open
   })

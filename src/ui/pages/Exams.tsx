@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { MODULES, moduleOf, SKILLS } from '../../content/curriculum'
 import { exercise, fresh } from '../../content/registry'
 import { demonstrated, moduleCriteria, skillReport } from '../../engine/mastery'
-import { buildAssessment, nextDiagnostic, nextLesson, pickFamily } from '../../engine/plan'
-import { type Attempt, seen, unaided } from '../../engine/state'
+import { answered, buildAssessment, nextDiagnostic, nextLesson, pickFamily, taken } from '../../engine/plan'
+import { type Attempt, unaided } from '../../engine/state'
 import { Inline, Rich } from '../Rich'
 import { getState, update, useStore } from '../store'
 import { Work } from '../Work'
@@ -83,7 +83,7 @@ const DiagnosticResult = ({ attempts }: { attempts: Attempt[] }) => {
 
 export const PracticePage = ({ skill }: { skill: string }) => {
   const s = useStore()
-  const pick = () => { const st = getState(); return fresh(pickFamily(st, skill).id, seen(st)) }
+  const pick = () => { const st = getState(); return fresh(pickFamily(st, skill).id, taken(st)) }
   const [id, setId] = useState(pick)
   const r = skillReport(s, skill, Date.now())
   return (
@@ -99,16 +99,16 @@ export const AssessmentPage = ({ module }: { module: number }) => {
   const s = useStore()
   const m = MODULES[module - 1]!
   const ids = s.assessments[module]
-  const [current, setCurrent] = useState<string | null>(() => { const done = seen(getState()); return ids?.find((i) => !done.has(i)) ?? null })
+  const [current, setCurrent] = useState<string | null>(() => { const done = answered(getState()); return ids?.find((i) => !done.has(i)) ?? null })
   const start = () => {
     const next = buildAssessment(getState(), module)
     update((x) => ({ assessments: { ...x.assessments, [module]: next } }))
     setCurrent(next[0]!)
   }
-  const advance = () => { const done = seen(getState()); setCurrent(getState().assessments[module]!.find((i) => !done.has(i)) ?? null) }
+  const advance = () => { const done = answered(getState()); setCurrent(getState().assessments[module]!.find((i) => !done.has(i)) ?? null) }
   if (ids && current)
     return <div className="page"><h1>Assessment: {m.title}</h1><p className="meta">Problem {ids.indexOf(current) + 1} of {ids.length}</p><Work key={current} id={current} mode="assessment" exam onDone={advance} doneLabel={ids.at(-1) === current ? 'See the result' : 'Next problem'} /></div>
-  const attempts = ids?.map((i) => s.attempts.find((a) => a.exercise === i)).filter((a) => !!a) ?? []
+  const attempts = ids?.map((i) => s.attempts.find((a) => a.mode === 'assessment' && a.exercise === i)).filter((a) => !!a) ?? []
   const good = attempts.filter(unaided).length
   return (
     <div className="page">

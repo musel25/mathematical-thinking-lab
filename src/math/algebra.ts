@@ -189,6 +189,23 @@ export const counterexample = (a: Node, b: Node, like?: Record<string, number>) 
   return null
 }
 
+/** A letter that must not be zero in `mine`, although `target` allows it. For example `b` in `b(c + b)/(ab)`. */
+export const extraRestriction = (mine: Node, target: Node): string | null => {
+  const names = [...variables(target, variables(mine))].sort()
+  const defined = (n: Node, at: Record<string, Q.Rat>) => {
+    try {
+      evaluate(n, at)
+      return true
+    } catch {
+      return false
+    }
+  }
+  return names.find((zero) => {
+    const at = Object.fromEntries(names.map((v, i) => [v, Q.rat(v === zero ? 0 : [101, 211, 307, 401, 503][i % 5]!)]))
+    return defined(target, at) && !defined(mine, at)
+  }) ?? null
+}
+
 const ungroup = (n: Node): Node => (n.t === 'group' ? ungroup(n.a) : n)
 
 const countTerms = (n: Node): number => (n.t === '+' || n.t === '-' ? countTerms(n.a) + countTerms(n.b) : n.t === 'neg' ? countTerms(n.a) : 1)

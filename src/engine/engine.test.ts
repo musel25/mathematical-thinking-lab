@@ -5,7 +5,7 @@ import { LESSONS } from '../content/lessons'
 import { exercise, fresh, hasTemplate, template } from '../content/registry'
 import { LESSON_PARTS } from '../content/types'
 import { competencyReport, DAY, demonstrated, moduleCriteria, review, skillReport } from './mastery'
-import { buildAssessment, buildSession, DIAGNOSTIC, dueSkills, nextDiagnostic, nextLesson, openSkills, pickFamily, underway } from './plan'
+import { buildAssessment, buildSession, DIAGNOSTIC, dueSkills, nextDiagnostic, nextLesson, openSkills, pickFamily, touched, underway } from './plan'
 import { type Attempt, initialState, type Mode, readState, type State } from './state'
 
 const T0 = Date.UTC(2027, 0, 1)
@@ -204,5 +204,13 @@ describe('unfinished assessments', () => {
     const half: State = { ...s, assessments: { 1: ids }, attempts: [attempt(ids[0]!)] }
     expect(underway(half).has(ids[0]!)).toBe(true)
     expect(underway({ ...half, attempts: ids.map(attempt) }).size).toBe(0)
+  })
+  it('reserves its problems and does not count work from another place', () => {
+    const s = initialState()
+    const ids = buildAssessment(s, 2)
+    const elsewhere = ids.map((id): Attempt => ({ exercise: id, skill: id.split('.')[0]!, level: 1, competencies: [], mode: 'challenge', at: 1, ms: 1, hints: 0, solutionShown: false, parts: [] }))
+    const open: State = { ...s, assessments: { 2: ids } }
+    expect(ids.every((id) => touched(open).has(id))).toBe(true)
+    expect(underway({ ...open, attempts: elsewhere }).size).toBe(ids.length)
   })
 })

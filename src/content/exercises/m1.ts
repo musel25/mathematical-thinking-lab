@@ -48,6 +48,7 @@ export const module1: Template[] = [
       context: c.ctx, params: { x, y, z }, domain: `\`w ≥ ${A} + b\`, because a part cannot be negative.`,
       prompt: `${c.s} Write an expression for ${c.q}.`,
       parts: [expr(`Expression for ${c.q}`, `w-${A}-b`, {
+        like: { w: x + y + z, a: x, b: y },
         mistakes: [
           { when: `w-${A}+b`, error: 'symbols', say: `Your expression removes ${a} but adds \`b\` back. Both known parts must leave the whole. If you use parentheses, the minus sign applies to everything inside.` },
           { when: `${A}+b-w`, error: 'relationships', say: 'The order is reversed. Start from the whole and remove the known parts.' },
@@ -380,7 +381,7 @@ export const module1: Template[] = [
       prompt: `The letters \`a\` and \`b\` are whole numbers, and zero is allowed. Find every pair with\n\n\`${p}a + ${q}b = ${T}\``,
       parts: [
         { kind: 'set', label: 'All possible values of `b`. Separate them with commas.', answer: all, rule: `\`${T} - ${q}b\` must be a multiple of ${p}, and it must not be negative.` },
-        num('Value of `a` for the smallest `b`', (T - all[0]! * q) / p, { check: { expr: `${p}*x+${q * all[0]!}`, equals: String(T), say: `With {v} and your smallest \`b\`, the left side can be {r}. It must be ${T}.` } })],
+        num('Value of `a` for the smallest `b`', (T - all[0]! * q) / p, { check: { expr: `${p}*x`, equals: String(T - all[0]! * q), say: `With {v}, \`${p}a\` is {r}. What must \`${q}b\` be, so that the sum is ${T}? Is this possible with a whole \`b\`, and is there a pair with a smaller \`b\`?` } })],
       hints: ['Choose one letter. When you know its value, is the other letter still free?', `Change \`b\`, because its coefficient ${q} is larger. This gives fewer cases.`, 'Make a table with the columns `b`, rest and `a`.', `For each \`b\`, the rest is \`${T} - ${q}b\`. Divide it by ${p}.`, 'Stop only when the rest is negative. A case that fails does not end the list.'],
       hintVisual: { kind: 'table', head: ['b', 'rest', 'a'], rows: [0, 1].map((b) => [String(b), String(T - q * b), '?']) },
       solution: [`The rest \`${T} - ${q}b\` is not negative for \`b\` from 0 to ${Math.floor(T / q)}.`, `It is a multiple of ${p} for \`b\` = ${all.join(', ')}.`, `The pairs are ${all.map((b) => `\`a = ${(T - b * q) / p}, b = ${b}\``).join(' and ')}.`, 'The ordered list proves that no other pair exists.'],

@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { SKILLS } from '../../content/curriculum'
 import { exercise, followUp, fresh, hasTemplate } from '../../content/registry'
 import { ERRORS, type ErrorKind } from '../../content/types'
-import { challengeFamilies, underway } from '../../engine/plan'
-import { seen, unaided } from '../../engine/state'
+import { challengeFamilies, taken, underway } from '../../engine/plan'
+import { unaided } from '../../engine/state'
 import { Inline, Rich } from '../Rich'
 import { getState, go, useStore } from '../store'
 import { Visual } from '../Visual'
@@ -28,7 +28,7 @@ export const ChallengesPage = ({ id }: { id: string }) => {
   )
 }
 const Challenge = ({ family }: { family: string }) => {
-  const pick = () => fresh(family, seen(getState()))
+  const pick = () => fresh(family, taken(getState()))
   const [id, setId] = useState(pick)
   return <div className="page"><h1>Challenge</h1><p><a href="#/challenges">All challenges</a></p><Work key={id} id={id} mode="challenge" onDone={() => { setId(pick()); go('challenges') }} doneLabel="Back to the challenges" /></div>
 }
@@ -70,7 +70,7 @@ export const ErrorsPage = () => {
               </div>
             ))}
             <details><summary>The full reasoning</summary><ol className="solution">{ex.solution.map((x, i) => <li key={i}><Inline>{x}</Inline></li>)}</ol></details>
-            <div className="actions"><button onClick={() => { setRedo(followUp(ex, seen(getState()))); window.scrollTo(0, 0) }}>Solve a similar problem</button><span className="meta">{later.length ? `Since then: ${later.filter(unaided).length} of ${later.length} solved without help` : 'No later problem of this micro-skill yet'}</span></div>
+            <div className="actions"><button onClick={() => { setRedo(followUp(ex, taken(getState()))); window.scrollTo(0, 0) }}>Solve a similar problem</button><span className="meta">{later.length ? `Since then: ${later.filter(unaided).length} of ${later.length} solved without help` : 'No later problem of this micro-skill yet'}</span></div>
           </article>
         )
       })}
