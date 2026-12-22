@@ -82,7 +82,7 @@ export const module2: Template[] = [
         expr(`Let \`b\` be the number of alarms of patient B. Write the number for patient A.`, `b/${k}`, { mistakes: [{ when: `${k}b`, error: 'relationships', say: `This makes patient A larger than B. A has ${n} of B.` }, { when: `b-${k}`, error: 'relationships', say: `This says “${k} fewer”. The text gives a fraction.` }] }),
       ],
       hints: ['Who had more alarms? Is every number in the text useful?', `“${n} of B” means: cut B into ${k} equal pieces and take one.`, `Draw B with ${k} equal units. Draw A with one unit.`, `One unit is worth ${s}.`, `B has ${k} units: \`${k} \\cdot ${s}\`.`],
-      hintVisual: bars([['A', known(1, String(s))], ['B', ...Array.from({ length: k }, () => known(1, String(s)))]], '?'),
+      hintVisual: bars([['A', known(1, String(s))], ['B', ...Array.from({ length: k }, () => known(1, String(s)))]]),
       solution: [`A is one unit and B is ${k} units. “A is ${n} of B” and “B is ${k} times A” are the same relationship.`, `B: \`${k} \\cdot ${s} = ${L}\`.`, `With letters: \`a = \\frac{b}{${k}}\`. The 168 hours are not relevant.`],
     }
   }),

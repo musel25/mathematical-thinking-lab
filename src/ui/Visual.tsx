@@ -27,7 +27,7 @@ const Line = ({ v }: { v: Extract<V, { kind: 'line' }> }) => {
   // The first arc goes higher only when the next jump comes back under it.
   const high = (i: number) => !i && !!v.jumps?.some((j) => j.to < j.from)
   return (
-    <svg viewBox="0 -46 600 156" className="line" role="img" aria-label={describe(v)}>
+    <svg viewBox={v.jumps?.length ? (high(0) ? '0 -46 600 156' : '0 6 600 104') : '0 46 600 64'} className="line" role="img" aria-label={describe(v)}>
       <line x1="10" x2="590" y1="72" y2="72" className="axis" />
       {v.jumps?.map((j, i) => {
         const [a, b] = [x(j.from), x(j.to)]
