@@ -18,6 +18,17 @@ chmod -R a+rX "$out"
 
 old=$(ssh "$host" "readlink $root/current || true")
 rsync -a --delete "$out/" "$host:$root/releases/$sha/"
+# The API keeps older browsers working, so it goes first. It restarts only when its file changed.
+if ! cmp -s server/api.mjs <(ssh "$host" "cat $root/api/api.mjs 2>/dev/null || true"); then
+  ssh "$host" "mkdir -p $root/api && { [ ! -f $root/api/api.mjs ] || cp $root/api/api.mjs $root/api/previous.mjs; }"
+  rsync -a --chmod=a+r server/api.mjs "$host:$root/api/api.mjs"
+  ssh "$host" 'sudo -n systemctl restart mathlab-api'
+  if ! curl -fsS --retry 5 --retry-all-errors --max-time 15 "$site/api/health" > /dev/null; then
+    ssh "$host" "[ ! -f $root/api/previous.mjs ] || { cp $root/api/previous.mjs $root/api/api.mjs; sudo -n systemctl restart mathlab-api; }"
+    echo 'The API check failed. The site did not change.' >&2
+    exit 1
+  fi
+fi
 # mv -T replaces the link in one step, so no request sees a missing site.
 activate() { ssh "$host" "ln -sfn $1 $root/next && mv -T $root/next $root/current"; }
 activate "releases/$sha"

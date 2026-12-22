@@ -3,9 +3,9 @@ import { exercise } from '../src/content/registry'
 import type { Exercise } from '../src/content/types'
 import { idealAnswer } from '../src/engine/grade'
 
-/** The exercise that the platform chose. It must belong to the expected family. */
+/** The exercise that the platform chose. It must belong to the expected family or skill. */
 export const identify = async (page: Page, family: string): Promise<Exercise> => {
-  const box = page.locator(`[data-exercise^="${family}#"]`)
+  const box = page.locator(`[data-exercise^="${family}${family.includes('.') ? '#' : '.'}"]`)
   return exercise((await box.getAttribute('data-exercise'))!)
 }
 

@@ -59,6 +59,8 @@ export interface Session {
 }
 export interface State {
   version: 1
+  /** Grows when the learner deletes or restores progress, so that another device does not bring the old work back. */
+  epoch: number
   attempts: Attempt[]
   lessons: Record<string, { block: number; done: boolean; notes: Record<string, string> }>
   reflections: { at: number; text: string }[]
@@ -71,7 +73,7 @@ export interface State {
 
 export const DEFAULT_SETTINGS: Settings = { accuracy: 0.85, minItems: 4, retentionDays: 3, intervals: [1, 3, 7, 14, 30], minutes: 60 }
 export const initialState = (): State => ({
-  version: 1, attempts: [], lessons: {}, reflections: [], diagnostic: 'none', assessments: {}, session: null, open: {}, settings: { ...DEFAULT_SETTINGS },
+  version: 1, epoch: 0, attempts: [], lessons: {}, reflections: [], diagnostic: 'none', assessments: {}, session: null, open: {}, settings: { ...DEFAULT_SETTINGS },
 })
 
 export const unaided = (a: Attempt) => a.hints === 0 && !a.solutionShown && a.parts.length > 0 && a.parts.every((p) => p.first)
@@ -114,6 +116,7 @@ export const readState = (raw: unknown, knows: (exercise: string) => boolean): S
     [session.retrieval, session.practice, session.mixed].every((x) => Array.isArray(x) && x.every((i: unknown) => isObject(i) && known(i.exercise)))
   return {
     version: 1,
+    epoch: Number.isInteger(raw.epoch) ? raw.epoch as number : 0,
     attempts: attempts.sort((a, b) => a.at - b.at),
     lessons,
     reflections: Array.isArray(raw.reflections) ? raw.reflections.filter((r) => isObject(r) && typeof r.text === 'string' && typeof r.at === 'number') as State['reflections'] : [],

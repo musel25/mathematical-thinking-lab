@@ -3,7 +3,7 @@ import { MODULES, PILOT, PILOT_SKILLS, SKILLS } from '../../content/curriculum'
 import { COMPETENCIES, ERRORS } from '../../content/types'
 import { competencyReport, errorPatterns, MIN_EVIDENCE, moduleCriteria, skillReport, weakest } from '../../engine/mastery'
 import { DEFAULT_SETTINGS, type Settings, unaided } from '../../engine/state'
-import { getState, importState, resetState, update, useStore } from '../store'
+import { getState, importState, resetState, update, useAccount, useStore } from '../store'
 import { Criteria } from './Exams'
 
 /** A percentage needs evidence. Before that, the page shows the count. */
@@ -51,6 +51,7 @@ export const ProgressPage = () => {
 
 export const SettingsPage = () => {
   const s = useStore()
+  const account = useAccount()
   const file = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState('')
   const [erase, setErase] = useState(false)
@@ -79,7 +80,7 @@ export const SettingsPage = () => {
     <div className="page">
       <h1>Settings</h1>
       <h2>Your progress file</h2>
-      <p>Your progress is stored only in this browser. If you clear the browser data, it is lost. Save a file regularly, and use it to move to another device.</p>
+      <p>{account ? <>Your progress is stored in the account <b>{account.username}</b>. A file is an extra copy for you.</> : <>Your progress is stored only in this browser. If you clear the browser data, it is lost. Save a file regularly, and use it to move to another device. With an account, this happens automatically. <a href="#/account">Sign in</a></>}</p>
       <div className="actions"><button className="primary" onClick={save}>Save a progress file</button><button onClick={() => file.current?.click()}>Restore from a file</button><input ref={file} type="file" accept="application/json,.json" className="sr" tabIndex={-1} aria-label="Progress file" onChange={(e) => load(e.target.files?.[0])} /></div>
       <p role="status">{message}</p>
       <h2>Daily session</h2>
@@ -93,7 +94,7 @@ export const SettingsPage = () => {
       <Intervals />
       <div className="actions"><button className="quiet" onClick={() => set(DEFAULT_SETTINGS)}>Return to the standard values</button></div>
       <h2>Start again</h2>
-      {erase ? <div className="confirm" role="alert"><p>This deletes all your progress in this browser. You cannot undo it. Save a progress file first if you are not sure.</p><div className="actions"><button className="danger" onClick={() => { resetState(); setErase(false); setMessage(''); window.location.hash = '/' }}>Delete my progress</button><button onClick={() => setErase(false)}>Keep my progress</button></div></div>
+      {erase ? <div className="confirm" role="alert"><p>This deletes all your progress{account ? ' in your account, on every device' : ' in this browser'}. You cannot undo it. Save a progress file first if you are not sure.</p><div className="actions"><button className="danger" onClick={() => { resetState(); setErase(false); setMessage(''); window.location.hash = '/' }}>Delete my progress</button><button onClick={() => setErase(false)}>Keep my progress</button></div></div>
         : <div className="actions"><button onClick={() => setErase(true)}>Delete my progress…</button></div>}
     </div>
   )
