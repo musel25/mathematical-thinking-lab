@@ -1,0 +1,28 @@
+# Installed as /etc/systemd/system/mathlab-api.service
+[Unit]
+Description=Mathematical Thinking Lab accounts API
+After=network.target
+
+[Service]
+User=mathlab
+Group=mathlab
+Environment=NODE_ENV=production NODE_NO_WARNINGS=1 MATHLAB_ORIGIN=https://mathlab.musel.dev MATHLAB_DATABASE=/var/lib/mathlab/progress.sqlite MATHLAB_PORT=8421
+ExecStart=/usr/bin/node /var/www/mathlab/api/api.mjs serve
+Restart=on-failure
+RestartSec=2
+UMask=0077
+StateDirectory=mathlab
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target
